@@ -1389,8 +1389,36 @@
         });
     };
 
+    const SIDEBAR_SIZE_KEY = 'toadcode_sidebar_size';
+
+    const restoreSidebarSize = () => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(SIDEBAR_SIZE_KEY) || 'null');
+            if (!saved || typeof saved !== 'object') return;
+            if (typeof saved.width === 'string' && saved.width) {
+                ui.sidebar.style.setProperty('--sidebar-width', saved.width);
+            }
+            if (typeof saved.height === 'string' && saved.height) {
+                ui.sidebar.style.setProperty('--sidebar-height', saved.height);
+            }
+        } catch (_) { /* ignore corrupt storage */ }
+    };
+
+    const persistSidebarSize = () => {
+        try {
+            const width = ui.sidebar.style.getPropertyValue('--sidebar-width').trim();
+            const height = ui.sidebar.style.getPropertyValue('--sidebar-height').trim();
+            const payload = {};
+            if (width) payload.width = width;
+            if (height) payload.height = height;
+            if (!payload.width && !payload.height) return;
+            localStorage.setItem(SIDEBAR_SIZE_KEY, JSON.stringify(payload));
+        } catch (_) { /* quota / private mode */ }
+    };
+
     const bindResizer = () => {
         let isResizing = false;
+        restoreSidebarSize();
         
         const startResize = () => {
             isResizing = true;
@@ -1430,6 +1458,7 @@
                 isResizing = false;
                 document.body.style.cursor = 'default';
                 ui.sidebar.style.transition = '';
+                persistSidebarSize();
             }
         };
 

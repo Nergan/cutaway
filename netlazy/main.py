@@ -141,7 +141,7 @@ async def block_browser_api(request: Request):
     accept = request.headers.get("accept", "")
     if "text/html" in accept:
         base = _get_base_path(request)
-        raise HTTPException(status_code=303, headers={"Location": f"{base}/profile"})
+        raise HTTPException(status_code=303, headers={"Location": f"{base}/feed"})
 
 
 @asynccontextmanager
@@ -311,7 +311,7 @@ async def health_check():
 @router.get("/")
 async def root_redirect(request: Request):
     base = _get_base_path(request)
-    return RedirectResponse(url=f"{base}/profile", status_code=303)
+    return RedirectResponse(url=f"{base}/feed", status_code=303)
 
 
 def _service_worker_file() -> Path | None:
@@ -339,7 +339,7 @@ async def serve_spa(request: Request, full_path: str = ""):
         accept = request.headers.get("accept", "")
         if "text/html" in accept:
             base = _get_base_path(request)
-            return RedirectResponse(url=f"{base}/profile", status_code=303)
+            return RedirectResponse(url=f"{base}/feed", status_code=303)
         raise HTTPException(status_code=404)
 
     # Explicitly catch welcome route and serve the static HTML directly
@@ -353,7 +353,7 @@ async def serve_spa(request: Request, full_path: str = ""):
     allowed_paths = {"feed", "feed/", "profile", "profile/", "inbox", "inbox/", "privacy", "privacy/"}
     if full_path not in allowed_paths:
         base = _get_base_path(request)
-        return RedirectResponse(url=f"{base}/profile", status_code=303)
+        return RedirectResponse(url=f"{base}/feed", status_code=303)
 
     index_file = BASE_DIR / "static" / "index.html"
     if index_file.exists():

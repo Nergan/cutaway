@@ -1,4 +1,4 @@
-"""World map of MikChan no Sekai at /mikchan-map.
+"""World map of MikChan no Sekai at /mikchan/map.
 
 The page is public. Catalog, biomes, suggestions and tiles are not: the
 browser gets tiles only through this process, after a key from the access
@@ -298,7 +298,7 @@ async def map_access(request: Request, body: dict = Body()):
         httponly=True,
         samesite="lax",
         secure=request.url.scheme == "https",
-        path="/mikchan-map",
+        path="/mikchan/map",
     )
     return response
 
@@ -306,7 +306,7 @@ async def map_access(request: Request, body: dict = Body()):
 @router.post("/api/logout")
 async def map_logout():
     response = JSONResponse({"ok": True})
-    response.delete_cookie("mikchan_map", path="/mikchan-map")
+    response.delete_cookie("mikchan_map", path="/mikchan/map")
     return response
 
 

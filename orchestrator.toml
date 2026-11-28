@@ -455,11 +455,11 @@ allowed_hosts = ["api.github.com", "raw.githubusercontent.com", "github.com", "*
 allow_private = false
 requests_per_minute = 80
 
-[projects.mikchan_map]
-directory = "mikchan_map"
-entrypoint = "mikchan_map.mikchan_map"
-prefix = "/mikchan-map"
-requirements = "mikchan_map/requirements.txt"
+[projects.mikchan]
+directory = "mikchan"
+entrypoint = "mikchan.main"
+prefix = "/mikchan"
+requirements = "mikchan/requirements.txt"
 startup = "lazy"
 env_allowlist = [
   "MONGODB_URI",
@@ -472,7 +472,7 @@ env_allowlist = [
   "MAP_GATE_SECRET",
 ]
 
-[projects.mikchan_map.limits]
+[projects.mikchan.limits]
 request_rate = 60
 request_bytes = 65536
 response_bytes = 4194304
@@ -484,29 +484,10 @@ max_processes = 2
 max_connections = 32
 idle_timeout_seconds = 900
 
-[projects.mikchan_map.network]
+[projects.mikchan.network]
 allowed_hosts = ["res.cloudinary.com", "*.cloudinary.com"]
 allow_private = false
 requests_per_minute = 600
-
-[projects.mikchan_rate]
-directory = "mikchan_rate"
-entrypoint = "mikchan_rate.mikchan_rate"
-prefix = "/mikchan-rate"
-requirements = "mikchan_rate/requirements.txt"
-startup = "lazy"
-
-[projects.mikchan_rate.limits]
-request_rate = 60
-request_bytes = 65536
-response_bytes = 2097152
-max_concurrency = 4
-request_timeout_seconds = 15
-memory_mb = 256
-cpu_percent = 50
-max_processes = 2
-max_connections = 8
-idle_timeout_seconds = 900
 
 [projects.another]
 directory = "another"

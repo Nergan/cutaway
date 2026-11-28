@@ -65,7 +65,7 @@ def _project(
 PROJECTS = (
     _project(
         "netlazy",
-        "/netlazy",
+        "/netlazy/feed",
         "https://cdn.jsdelivr.net/gh/Nergan/cdn@main/netlazy/favicon.png",
         "netlazy",
         "netlazy",

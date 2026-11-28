@@ -919,7 +919,7 @@
   <header class="top-nav">
     <div class="brand" onclick="scrollToTop()">netlazy</div>
     <div class="nav-buttons">
-      <a href="./netlazy" class="btn btn-primary" title="Try Web Version">
+      <a href="./feed" class="btn btn-primary" title="Try Web Version">
         <i class="bi bi-globe"></i> <span data-t="web_version">web version</span>
       </a>
       <div class="lang-menu-anchor">
@@ -945,7 +945,7 @@
         <p class="hero-desc" data-t="welcome_desc">A bulletin board for dating and light online chatting. Free and without aggressive monetization. :^</p>
         
         <div class="hero-actions">
-          <a href="./netlazy" class="btn btn-primary">
+          <a href="./feed" class="btn btn-primary">
             <i class="bi bi-globe"></i> <span data-t="web_version">web version</span>
           </a>
           <a href="https://t.me/netlazy_bot/netlazy" class="btn" target="_blank" rel="noopener noreferrer">
@@ -1116,7 +1116,7 @@
       <p class="bottom-cta-desc" data-t="cta_bottom_desc">Choose your platform, and be cute :^</p>
       
       <div class="bottom-nav-buttons">
-        <a href="./netlazy" class="btn btn-primary">
+        <a href="./feed" class="btn btn-primary">
           <i class="bi bi-globe"></i> <span data-t="web_version">web version</span>
         </a>
         <a href="https://t.me/netlazy_bot/netlazy" class="btn" target="_blank" rel="noopener noreferrer">
@@ -1138,7 +1138,7 @@
         <div>
           <div class="footer-col-title">PLATFORMS</div>
           <ul class="footer-links">
-            <li><a href="./netlazy">Web Client</a></li>
+            <li><a href="./feed">Web Client</a></li>
             <li><a href="https://t.me/netlazy_bot/netlazy" target="_blank" rel="noopener">Telegram MiniApp</a></li>
             <li><a href="https://cdn.jsdelivr.net/gh/Nergan/cdn@main/netlazy/apk/netlazy-latest.apk" class="apk-dl-link">Android APK</a></li>
           </ul>
@@ -1595,7 +1595,7 @@
       const welcomeIndex = path.lastIndexOf('/welcome');
       if (welcomeIndex !== -1) {
         const netlazyPath = path.substring(0, welcomeIndex);
-        document.querySelectorAll('a[href="./netlazy"]').forEach(link => {
+        document.querySelectorAll('a[href="./feed"]').forEach(link => {
           link.href = netlazyPath || "/";
         });
       }

@@ -151,3 +151,22 @@ def test_sidebar_converts_json_yml_and_toml_through_formular():
     assert "formular: 'yaml'" in script
     assert "ext: 'yml'" in script
     assert "convert-spin" in styles
+
+
+def test_sidebar_size_is_persisted_in_local_storage():
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "toadcode" / "scripts" / "vfs.js").read_text(encoding="utf-8")
+    assert "toadcode_sidebar_size" in script
+    assert "persistSidebarSize" in script
+    assert "restoreSidebarSize" in script
+
+
+def test_background_video_encodes_names_and_forces_muted_play():
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "toadcode" / "scripts" / "random background.js").read_text(encoding="utf-8")
+    page = (root / "toadcode" / "toadcode.html").read_text(encoding="utf-8")
+    assert "encodeURIComponent(selectedBackground)" in script
+    assert "defaultMuted" in script
+    assert "videoElement.play()" in script
+    assert 'preload="auto"' in page
+    assert "webkit-playsinline" in page

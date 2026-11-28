@@ -13,13 +13,15 @@ export function installTooltips() {
   }
 
   function read(el) {
-    const stored = el.getAttribute('data-tooltip');
-    if (stored) return stored;
+    // Prefer a live title. Vue updates :title after a toggle; caching the first
+    // value in data-tooltip forever left the old label on screen.
     const native = el.getAttribute('title');
-    if (!native) return '';
-    el.setAttribute('data-tooltip', native);
-    el.removeAttribute('title');
-    return native;
+    if (native) {
+      el.setAttribute('data-tooltip', native);
+      el.removeAttribute('title');
+      return native;
+    }
+    return el.getAttribute('data-tooltip') || '';
   }
 
   function place(el) {
@@ -50,9 +52,28 @@ export function installTooltips() {
     });
   }
 
+  function refresh() {
+    if (!anchor || !document.contains(anchor)) {
+      hide();
+      return;
+    }
+    const text = read(anchor);
+    if (!text) {
+      hide();
+      return;
+    }
+    if (tip.textContent !== text) {
+      tip.textContent = text;
+      place(anchor);
+    }
+  }
+
   document.addEventListener('mouseover', (event) => {
     const el = event.target.closest && event.target.closest('[data-tooltip], [title]');
-    if (el === anchor) return;
+    if (el === anchor) {
+      refresh();
+      return;
+    }
     hide();
     if (el) show(el);
   });
@@ -70,5 +91,7 @@ export function installTooltips() {
   });
 
   document.addEventListener('focusout', hide);
+  // Theme and language toggles change :title while the pointer stays put.
+  document.addEventListener('click', refresh, true);
   window.addEventListener('scroll', hide, true);
 }

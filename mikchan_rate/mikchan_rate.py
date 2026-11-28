@@ -1,4 +1,4 @@
-"""Show the macaroni-rate dashboard on /mikchan-rate.
+"""Show the macaroni-rate dashboard on /mikchan/rate.
 
 The browser loads the frame and the icon itself. This process does not call
 the dashboard: a handshake from the hub to that host times out. If the frame
@@ -27,7 +27,17 @@ PAGE = f"""<!DOCTYPE html>
   <link rel="icon" href="{FAVICON}" type="image/svg+xml">
   <style>
     html, body {{ margin: 0; min-height: 100%; background: #0a0a0a; color: #f4f1ea; }}
-    body {{ font: 16px/1.5 Inter, Segoe UI, sans-serif; }}
+    body {{ font: 16px/1.5 "Segoe UI", sans-serif; }}
+    .top {{
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; padding: 0.65rem 1rem; background: #12141a;
+      border-bottom: 1px solid #242833;
+    }}
+    .top a {{
+      color: #c8d0b8; text-decoration: none; font-size: 0.95rem;
+    }}
+    .top a:hover, .top a:focus-visible {{ color: #e8f0d8; outline: none; }}
+    .top span {{ color: #8b9080; font-size: 0.9rem; }}
     .board {{ position: relative; }}
     .board[hidden], main[hidden] {{ display: none; }}
     iframe {{
@@ -52,6 +62,10 @@ PAGE = f"""<!DOCTYPE html>
   </style>
 </head>
 <body>
+  <div class="top">
+    <a href="/mikchan">← MikChan</a>
+    <span>Курс макарок</span>
+  </div>
   <div class="board">
     <iframe src="{EMBED_URL}" title="Курс макарок"></iframe>
     <div class="open-cover" aria-hidden="true"></div>
@@ -82,7 +96,6 @@ PAGE = f"""<!DOCTYPE html>
 </body>
 </html>
 """
-
 
 @router.get("/", response_class=HTMLResponse)
 async def dashboard() -> HTMLResponse:

@@ -1,0 +1,11 @@
+{
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "rewrites": [
+    {
+      "source": "/:path*",
+      "destination": "https://nargan-projects.hf.space/:path*"
+    }
+  ]
+}

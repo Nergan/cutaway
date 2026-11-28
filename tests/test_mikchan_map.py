@@ -171,7 +171,9 @@ def test_suggestion_checks_reject_a_nameless_marker_and_a_far_coordinate():
 
 def test_the_map_stays_off_the_home_cards():
     projects = home_payload(0)["projects"]
+    assert "mikchan" not in [project["id"] for project in projects]
     assert "mikchan_map" not in [project["id"] for project in projects]
+    assert "/mikchan" not in [project["href"] for project in projects]
     assert "/mikchan-map" not in [project["href"] for project in projects]
 
 
@@ -240,13 +242,14 @@ def test_map_api_orders_dimensions_and_stores_a_suggestion(monkeypatch):
     monkeypatch.setenv("CLOUDINARY_CLOUD_NAME", "gndf3nby")
     monkeypatch.setenv("MAP_GATE_SECRET", "test-gate-secret-value")
     app = FastAPI()
-    app.include_router(router, prefix="/mikchan-map")
+    app.include_router(router, prefix="/mikchan/map")
     client = TestClient(app)
-    page = client.get("/mikchan-map/")
+    page = client.get("/mikchan/map/")
     assert page.status_code == 200
     assert "Предложить метку" in page.text
     assert "donate-widget.js" in page.text
     assert 'href="https://mikchan.net"' in page.text
+    assert 'href="/mikchan"' in page.text
     assert 'id="search"' in page.text
     assert 'id="hover"' in page.text
     assert 'id="biome"' in page.text
@@ -255,42 +258,43 @@ def test_map_api_orders_dimensions_and_stores_a_suggestion(monkeypatch):
     assert "scheduleBiome" in page.text
     assert "reserveRequest" in page.text
     assert "Retry-After" in page.text
-    assert "scrollbar-color: #8b8b8b #1a1a1a" in page.text
+    assert "scrollbar-color: #6f7a68 #141916" in page.text
     assert 'placeholder="введите ключ доступа"' in page.text
+    assert "Нужен ключ доступа" in page.text
     assert "res.cloudinary.com" not in page.text
     assert "api/tiles/" in page.text
     assert "Координаты скопированы" in page.text
     assert "api/logout" in page.text
     assert "const parts = [String(marker.x)]" in page.text
-    assert client.get("/mikchan-map/api/map").status_code == 401
-    client.cookies.set("mikchan_map", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.9999999999.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", path="/mikchan-map")
-    assert client.get("/mikchan-map/api/map").status_code == 401
+    assert client.get("/mikchan/map/api/map").status_code == 401
+    client.cookies.set("mikchan_map", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.9999999999.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", path="/mikchan/map")
+    assert client.get("/mikchan/map/api/map").status_code == 401
     client.cookies.clear()
-    assert client.post("/mikchan-map/api/access", json={"key": "wrong"}).status_code == 401
-    assert client.post("/mikchan-map/api/access", json={"key": "muda muda"}).status_code == 200
-    catalog = client.get("/mikchan-map/api/map").json()
+    assert client.post("/mikchan/map/api/access", json={"key": "wrong"}).status_code == 401
+    assert client.post("/mikchan/map/api/access", json={"key": "muda muda"}).status_code == 200
+    catalog = client.get("/mikchan/map/api/map").json()
     assert [item["id"] for item in catalog["dimensions"]] == ["overworld", "nether"]
     assert "cloud" not in catalog
     saved = client.post(
-        "/mikchan-map/api/suggestions",
+        "/mikchan/map/api/suggestions",
         json={"kind": "add", "dimension": "overworld", "x": 3, "z": 4, "name": "маяк"},
     )
     assert saved.status_code == 201
     assert store.saved[0]["name"] == "маяк"
     rejected = client.post(
-        "/mikchan-map/api/suggestions",
+        "/mikchan/map/api/suggestions",
         json={"kind": "add", "dimension": "overworld", "x": 3, "z": 4, "name": ""},
     )
     assert rejected.status_code == 400
     assert rejected.json()["error"] == "name"
-    markers = client.get("/mikchan-map/api/markers", params={"q": "дом"}).json()
+    markers = client.get("/mikchan/map/api/markers", params={"q": "дом"}).json()
     assert markers["markers"][0]["z"] == 3
-    assert client.get("/mikchan-map/api/markers", params={"q": "нет"}).json()["markers"] == []
-    biomes = client.get("/mikchan-map/api/biomes", params={"q": "равнины"}).json()
+    assert client.get("/mikchan/map/api/markers", params={"q": "нет"}).json()["markers"] == []
+    biomes = client.get("/mikchan/map/api/biomes", params={"q": "равнины"}).json()
     assert biomes["biomes"][0]["id"] == "minecraft:plains"
     assert biomes["biomes"][0]["ru"] == "Равнины"
-    assert client.get("/mikchan-map/api/biomes/at", params={"dimension": "overworld", "x": 1, "z": 0}).json()["biome"]["en"] == "Plains"
-    region = client.get("/mikchan-map/api/biomes/region", params={"dimension": "overworld", "x": 1, "z": 2}).json()
+    assert client.get("/mikchan/map/api/biomes/at", params={"dimension": "overworld", "x": 1, "z": 0}).json()["biome"]["en"] == "Plains"
+    region = client.get("/mikchan/map/api/biomes/region", params={"dimension": "overworld", "x": 1, "z": 2}).json()
     assert region["names"] == ["minecraft:plains"]
     assert region["cells"]
     assert filter_markers([{"id": "overworld", "waypoints": [{"name": "дом", "initials": "д", "x": 1, "y": 2, "z": 3, "color": "#fff"}]}], dimension="", query="Д", limit=5)[0]["name"] == "дом"

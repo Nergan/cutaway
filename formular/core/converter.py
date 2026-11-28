@@ -525,7 +525,19 @@ async def _direct_convert(input_path: str, output_path: str, from_fmt: str, to_f
         if from_fmt == 'txt' and to_fmt == 'md':
             shutil.copy(input_path, output_path)
             return
-        extra_args = ['--standalone', '--metadata', 'pagetitle=Document'] if to_fmt == 'html' else []
+        # EPUB/DOCX/ODT media stay inside the package. Without embedding, pandoc
+        # writes relative <img src> that do not exist next to the temp HTML, and
+        # the following HTML → PDF hop (Chromium or LibreOffice) drops the pictures.
+        extra_args = (
+            [
+                "--standalone",
+                "--embed-resources",
+                "--metadata",
+                "pagetitle=Document",
+            ]
+            if to_fmt == "html"
+            else []
+        )
         await asyncio.to_thread(
             pypandoc.convert_file, input_path, PANDOC_OUT[to_fmt],
             format=PANDOC_IN[from_fmt], outputfile=output_path, extra_args=extra_args,

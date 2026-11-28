@@ -8,27 +8,27 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
   <script src="https://cdn.jsdelivr.net/gh/Nergan/cdn@main/donate-widget.js?v=2" data-position="bottom-right" defer></script>
   <style>
-    html, body { margin: 0; height: 100%; background: #1a1a1a; color: #ffffff; }
-    * { scrollbar-width: thin; scrollbar-color: #8b8b8b #1a1a1a; }
+    html, body { margin: 0; height: 100%; background: #0e1110; color: #f4f7f2; }
+    * { scrollbar-width: thin; scrollbar-color: #6f7a68 #141916; }
     *::-webkit-scrollbar { width: 12px; height: 12px; }
-    *::-webkit-scrollbar-track { background: #1a1a1a; }
+    *::-webkit-scrollbar-track { background: #141916; }
     *::-webkit-scrollbar-thumb {
-      background: #8b8b8b;
-      border: 2px solid #1a1a1a;
-      box-shadow: inset -2px -2px 0 #373737, inset 2px 2px 0 #c6c6c6;
+      background: #6f7a68;
+      border: 2px solid #141916;
+      box-shadow: inset -2px -2px 0 #2c332c, inset 2px 2px 0 #a3b098;
     }
-    *::-webkit-scrollbar-thumb:hover { background: #b5b5b5; }
-    *::-webkit-scrollbar-corner { background: #1a1a1a; }
+    *::-webkit-scrollbar-thumb:hover { background: #8a9780; }
+    *::-webkit-scrollbar-corner { background: #141916; }
     body {
       overflow: hidden; image-rendering: pixelated;
-      font: 500 16px/1.15 "Pixelify Sans", "Segoe UI", sans-serif;
+      font: 500 16px/1.2 "Pixelify Sans", "Segoe UI", sans-serif;
       font-synthesis: none; letter-spacing: 0.01em;
     }
-    #view { position: absolute; inset: 0; z-index: 1; overflow: hidden; cursor: grab; touch-action: none; isolation: isolate; background: #111; }
+    #view { position: absolute; inset: 0; z-index: 1; overflow: hidden; cursor: grab; touch-action: none; isolation: isolate; background: #0a0c0b; }
     #view.drag { cursor: grabbing; }
     #camera { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
     .tile {
-      position: absolute; pointer-events: none; overflow: hidden; background: #111;
+      position: absolute; pointer-events: none; overflow: hidden; background: #0a0c0b;
     }
     .tile img {
       position: absolute; left: 0; top: 0; width: calc(100% + 1px); height: calc(100% + 1px);
@@ -44,113 +44,149 @@
       image-rendering: pixelated; pointer-events: none;
     }
     #bar {
-      position: absolute; z-index: 8; top: 8px; left: 8px;
-      display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
-      max-width: calc(100% - 196px); padding: 4px;
-      background: #2b2b2b; border: 2px solid #000;
-      box-shadow: inset -2px -2px 0 #151515, inset 2px 2px 0 #5c5c5c;
+      position: absolute; z-index: 8; top: 10px; left: 10px;
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      max-width: calc(100% - 220px); padding: 8px;
+      background: rgba(16, 22, 18, 0.94); border: 2px solid #000;
+      box-shadow: inset -2px -2px 0 #0a0e0b, inset 2px 2px 0 #3a4a3c, 0 8px 24px rgba(0, 0, 0, 0.45);
     }
-    button, .dim, #search input, #menu input, #gate input, #server, #readout, #hover, #menu, #search .list {
+    button, .dim, #menu input, #gate input, #server, #home, #readout, #hover, #menu, #search .list {
       font: inherit;
-      color: #f7f7f7;
-      text-shadow: 1px 1px 0 #2b2b2b;
-      background: #8e8e8e;
+      color: #f4f7f2;
+      text-shadow: 1px 1px 0 #1a2218;
+      background: #5f6d58;
       border: 2px solid #000;
-      box-shadow: inset -2px -2px 0 #4e4e4e, inset 2px 2px 0 #ffffff;
+      box-shadow: inset -2px -2px 0 #354033, inset 2px 2px 0 #a8b89c;
       border-radius: 0;
     }
-    button, .dim, #search input, #menu input, #gate input, #server {
-      height: 32px; padding: 0 10px; cursor: pointer; opacity: 1; box-sizing: border-box;
+    button, .dim, #menu input, #gate input, #server, #home {
+      height: 34px; padding: 0 12px; cursor: pointer; opacity: 1; box-sizing: border-box;
     }
-    button.zoom { width: 32px; padding: 0; }
-    button:hover, .dim:hover, #server:hover {
-      background: #b0b0b0; color: #fff4a8; text-shadow: 1px 1px 0 #3f3f00;
+    button.zoom { width: 34px; padding: 0; font-size: 1.15rem; }
+    button:hover, .dim:hover, #server:hover, #home:hover {
+      background: #738566; color: #fff6b8; text-shadow: 1px 1px 0 #2f2a08;
     }
-    button:focus-visible, .dim:focus-visible, #search input:focus-visible, #gate input:focus-visible, #menu input:focus-visible {
-      outline: 2px solid #fff4a8; outline-offset: 1px;
+    button:focus-visible, .dim:focus-visible, #search input:focus-visible, #gate input:focus-visible, #menu input:focus-visible, #home:focus-visible, #server:focus-visible {
+      outline: 2px solid #d7ef9a; outline-offset: 1px;
     }
     button.pin, button.pin:hover {
       background: none; border: 0; box-shadow: none; padding: 0;
       text-shadow: none; cursor: default;
     }
     button[aria-pressed="true"], .dim[aria-pressed="true"] {
-      background: #707070; color: #ffffa0;
-      box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #ffffff;
+      background: #3f6b34; color: #f4ffe0;
+      box-shadow: inset 2px 2px 0 #24401e, inset -2px -2px 0 #7db56a;
     }
     #search { position: relative; }
-    #search input { width: 13.5rem; cursor: text; color: #f7f7f7; text-shadow: 1px 1px 0 #2b2b2b; }
+    #search input {
+      width: 14rem; height: 34px; padding: 0 12px; box-sizing: border-box;
+      font: inherit; color: #f4f7f2; cursor: text;
+      background: #0f1511; border: 2px solid #000;
+      box-shadow: inset 2px 2px 0 #050806, inset -1px -1px 0 #3a4a3c;
+      text-shadow: none; border-radius: 0;
+    }
+    #search input::placeholder { color: #8f9c86; }
     #search .list {
-      position: absolute; top: 100%; left: 0; min-width: 100%;
+      position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%;
       max-height: 280px; overflow: auto; z-index: 9; padding: 0;
+      background: #1a221c; box-shadow: inset -2px -2px 0 #0c100d, inset 2px 2px 0 #3a4a3c;
     }
     #search .list[hidden] { display: none; }
     #search .list button {
       display: block; width: 100%; text-align: left;
-      border-width: 0 0 2px; box-shadow: none; background: #8b8b8b;
+      border-width: 0 0 2px; box-shadow: none; background: #243028; color: #e8f0e2;
     }
-    #search .list button.on, #search .list button:hover { background: #b6b6b6; color: #ffffa0; }
+    #search .list button.on, #search .list button:hover { background: #35553a; color: #fff6b8; }
     #readout {
-      position: absolute; z-index: 8; top: 8px; right: 8px; height: 44px; box-sizing: border-box;
-      padding: 0 10px; display: flex; gap: 10px; align-items: center;
+      position: absolute; z-index: 8; top: 10px; right: 10px; min-height: 44px; box-sizing: border-box;
+      padding: 8px 12px; display: flex; gap: 12px; align-items: center;
+      background: rgba(16, 22, 18, 0.94); border: 2px solid #000;
+      box-shadow: inset -2px -2px 0 #0a0e0b, inset 2px 2px 0 #3a4a3c, 0 8px 24px rgba(0, 0, 0, 0.45);
+      color: #eef4e8; text-shadow: none;
     }
     #readout[hidden] { display: none; }
-    #biome { color: #7dff7d; text-shadow: 1px 1px 0 #143014; }
+    #coords { color: #d7e2cc; letter-spacing: 0.02em; }
+    #biome { color: #8dff7a; text-shadow: 1px 1px 0 #143014; font-weight: 700; }
     #biome:empty { display: none; }
-    #hover, #menu { position: absolute; z-index: 30; padding: 8px; }
+    #hover, #menu {
+      position: absolute; z-index: 30; padding: 10px 12px;
+      background: rgba(14, 18, 15, 0.96); border: 2px solid #000;
+      box-shadow: inset -2px -2px 0 #0a0e0b, inset 2px 2px 0 #3a4a3c, 0 10px 28px rgba(0, 0, 0, 0.5);
+      color: #eef4e8; text-shadow: none;
+    }
     #hover { pointer-events: none; }
-    #hover strong, #menu strong { display: block; color: #fff4a8; margin-bottom: 4px; text-shadow: 1px 1px 0 #3f3f00; }
-    #menu { z-index: 31; min-width: 240px; }
+    #hover strong, #menu strong { display: block; color: #ffe28a; margin-bottom: 6px; text-shadow: 1px 1px 0 #3f2f00; }
+    #menu { z-index: 31; min-width: 248px; }
     #menu[hidden], #note[hidden], #hover[hidden] { display: none; }
     #menu button, #menu input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; }
     #menu [hidden] { display: none; }
-    #menu input, #gate input { color: #ffffff; cursor: text; }
-    #menu input::placeholder, #gate input::placeholder { color: #e8e8e8; }
+    #menu input, #gate input { color: #ffffff; cursor: text; background: #0f1511; box-shadow: inset 2px 2px 0 #050806, inset -1px -1px 0 #3a4a3c; text-shadow: none; }
+    #menu input::placeholder, #gate input::placeholder { color: #8f9c86; }
     body.locked > :not(#gate) { display: none !important; }
     #gate {
       position: absolute; inset: 0; z-index: 60; margin: 0;
-      display: grid; place-items: center; background: #0c0c0c;
+      display: grid; place-items: center;
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 30%, rgba(63, 107, 52, 0.22), transparent 60%),
+        #0a0c0b;
     }
     #gate[hidden] { display: none; }
     #gate div {
-      width: min(22rem, 86vw); padding: 14px;
-      background: #2b2b2b; border: 2px solid #000;
-      box-shadow: inset -2px -2px 0 #151515, inset 2px 2px 0 #5c5c5c;
+      width: min(22rem, 86vw); padding: 18px 16px;
+      background: #182119; border: 2px solid #000;
+      box-shadow: inset -2px -2px 0 #0a0e0b, inset 2px 2px 0 #3a4a3c, 0 16px 40px rgba(0, 0, 0, 0.5);
     }
-    #gate input { width: 100%; box-sizing: border-box; }
-    #gate p {
-      min-height: 1.2em; margin: 8px 0 0; color: #ff8d8d;
+    #gate h1 {
+      margin: 0 0 10px; font-size: 1.35rem; font-weight: 700; color: #f4ffe8;
+      text-shadow: 1px 1px 0 #1a2218;
+    }
+    #gate .hint {
+      margin: 0 0 12px; color: #9eb094; font-size: 0.95rem;
+      background: transparent; border: 0; box-shadow: none; text-shadow: none;
+    }
+    #gate input { width: 100%; box-sizing: border-box; height: 38px; }
+    #gate p#gate-error {
+      min-height: 1.2em; margin: 10px 0 0; color: #ff8d8d;
       text-shadow: 1px 1px 0 #3f0000; background: transparent; border: 0; box-shadow: none;
     }
     #note {
-      position: absolute; z-index: 32; right: 0; bottom: 52px;
-      color: #fff4a8; background: transparent; border: 0; box-shadow: none;
-      text-shadow: 1px 1px 0 #3f3f00; padding: 4px 8px;
+      position: absolute; z-index: 32; right: 10px; bottom: 56px;
+      color: #ffe28a; background: rgba(14, 18, 15, 0.92); border: 2px solid #000;
+      box-shadow: inset -2px -2px 0 #0a0e0b, inset 2px 2px 0 #3a4a3c;
+      text-shadow: 1px 1px 0 #3f2f00; padding: 6px 10px;
     }
-    #server {
-      position: absolute; left: 8px; bottom: 8px; z-index: 8;
+    #home, #server {
+      position: absolute; z-index: 8; bottom: 10px;
       display: inline-flex; align-items: center; text-decoration: none;
-      color: #fff4a8; text-shadow: 1px 1px 0 #3f3f00;
+      background: rgba(16, 22, 18, 0.94); color: #d7ef9a;
+      text-shadow: 1px 1px 0 #1a2218;
     }
+    #home { left: 10px; }
+    #server { left: 118px; color: #e8f0d8; }
     #loading {
       position: absolute; inset: 0; z-index: 40; display: grid; place-items: center;
-      background: #1a1a1a; text-align: center;
+      background: #0e1110; text-align: center;
     }
     #loading[hidden] { display: none; }
-    #loading p { margin: 0 0 12px; color: #f7f7f7; text-shadow: 1px 1px 0 #2b2b2b; background: transparent; border: 0; box-shadow: none; }
+    #loading p { margin: 0 0 12px; color: #eef4e8; text-shadow: 1px 1px 0 #1a2218; background: transparent; border: 0; box-shadow: none; }
     #loading .track {
-      width: min(280px, 70vw); height: 10px; border: 2px solid #000; background: #373737;
-      box-shadow: inset -2px -2px 0 #555, inset 2px 2px 0 #111;
+      width: min(280px, 70vw); height: 10px; border: 2px solid #000; background: #243028;
+      box-shadow: inset -2px -2px 0 #3a4a3c, inset 2px 2px 0 #0a0e0b;
     }
     #loading .bar { height: 100%; width: 0; background: #54c430; }
     #empty {
       position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; text-align: center; padding: 2rem;
+      color: #c5d2bc;
     }
     #empty[hidden] { display: none; }
   </style>
+
 </head>
 <body class="locked">
   <form id="gate">
     <div>
+      <h1>Карта MikChan</h1>
+      <p class="hint">Нужен ключ доступа, чтобы открыть тайлы и метки.</p>
       <input id="key" maxlength="80" autocomplete="off" spellcheck="false" placeholder="введите ключ доступа">
       <p id="gate-error"></p>
     </div>
@@ -158,12 +194,13 @@
   <div id="view"><div id="camera"></div></div>
   <div id="bar">
     <div id="search">
-      <input type="search" autocomplete="off" spellcheck="false">
+      <input type="search" autocomplete="off" spellcheck="false" aria-label="Поиск метки или биома">
       <div class="list" hidden></div>
     </div>
   </div>
   <div id="readout" hidden><span id="coords"></span><span id="biome"></span></div>
   <div id="hover" hidden><strong></strong><span></span></div>
+  <a id="home" href="/mikchan">MikChan</a>
   <a id="server" href="https://mikchan.net">mikchan.net</a>
   <div id="loading"><p></p><div class="track"><div class="bar"></div></div></div>
   <form id="menu" hidden></form>
