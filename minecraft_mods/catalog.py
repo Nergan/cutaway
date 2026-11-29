@@ -43,6 +43,7 @@ NEXUS_PAGES = {
     "ui-born-in-configuration-mod": 1565,
     "create-draft-mod": 1566,
     "curios-api-port-mod": 1567,
+    "cosy-on-create-mod": 1568,
 }
 FRESH_SECONDS = 60 * 60
 STALE_SECONDS = 10 * 60
