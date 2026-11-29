@@ -42,6 +42,7 @@ NEXUS_PAGES = {
     "tamedphantoms-scream-mod": 1564,
     "ui-born-in-configuration-mod": 1565,
     "create-draft-mod": 1566,
+    "curios-api-port-mod": 1567,
 }
 FRESH_SECONDS = 60 * 60
 STALE_SECONDS = 10 * 60
