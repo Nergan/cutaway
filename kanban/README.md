@@ -1,5 +1,7 @@
 # Kanban Board
 
+**[English](README.md)** · **[Русский](README.ru.md)**
+
 A minimalist, drag‑and‑drop Kanban board served as a single‑page web application via FastAPI.  
 All data persists in the browser’s `localStorage` – no backend storage required. The hub serves the board at `/kanban`.
 
@@ -69,7 +71,8 @@ Then open your browser to [http://localhost:8000](http://localhost:8000).
 ├── kanban.py        # APIRouter serving kanban.html
 ├── kanban.html      # The complete Kanban board (HTML + CSS + JS)
 ├── requirements.txt # Python dependencies
-└── README.md        # This file
+├── README.md        # English
+└── README.ru.md     # Russian
 ```
 
 ## How It Works

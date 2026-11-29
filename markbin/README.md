@@ -1,5 +1,7 @@
 # Markbin
 
+**[English](README.md)** · **[Русский](README.ru.md)**
+
 Markbin is a minimalist, fast, and secure Markdown sharing service—a “Pastebin for Markdown.” It combines an Obsidian-like live preview editor with dynamic table of contents generation and secure database-backed storage, all wrapped in a custom “Sakura‑Vader” dark theme.
 
 ## Features

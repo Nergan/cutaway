@@ -1,5 +1,7 @@
 # D&D Tools
 
+**[English](README.md)** · **[Русский](README.ru.md)**
+
 A streamlined FastAPI subproject designed for Dungeons & Dragons players and Game Masters. It provides two interactive, client-side tools: a **Druid Helper** for managing Wild Shape transformations, and a **Foundry VTT Character Viewer** for parsing and displaying actor data directly in the browser.
 
 ## ✨ Features

@@ -1,5 +1,7 @@
 # Formular — Universal Content Forge
 
+**[English](README.md)** · **[Русский](README.ru.md)**
+
 **Formular** is a robust web application for seamless document conversion. Deployed as a sub-project within a larger meta-platform architecture (via Hugging Face Spaces), it utilizes system-level engines and Dijkstra-based AI routing to string together intermediary formats, achieving high-fidelity "any-to-any" conversions automatically.
 
 ## Supported Conversion Matrix
@@ -46,7 +48,7 @@ The Russian design notes for a later workspace API are in [`docs/05-api.md`](doc
 
 ## Planned Redesign
 
-A conceptual redesign (shared workspace, background jobs, public API, AI operations) is documented in [`docs/`](docs/README.md) (in Russian). AI agents should start with [`AGENTS.md`](AGENTS.md). Speech to text and text to speech are already in the current interface.
+A conceptual redesign (shared workspace, background jobs, public API, AI operations) is documented in [`docs/README.md`](docs/README.md). The Russian copy is [`docs/README.ru.md`](docs/README.ru.md). AI agents should start with [`AGENTS.md`](AGENTS.md). Speech to text and text to speech are already in the current interface.
 
 ## Technology Stack
 - **Backend Environment:** FastAPI, Python 3.14, Docker (Debian Slim)

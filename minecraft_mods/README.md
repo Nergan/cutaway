@@ -1,5 +1,7 @@
 # mods
 
+**[English](README.md)** · **[Русский](README.ru.md)**
+
 A list of Minecraft mods published as separate GitHub repositories under [Nergan](https://github.com/Nergan). The page is served at `/mods`.
 
 A repository is included when its name ends with `mod`. For each one the page shows the readme summary, license, and GitHub link. The store button is the Nexus page when that page exists. A mod with no Nexus page keeps the button, disabled, and the tooltip says the mod was not found on Nexus. Releases are one Minecraft version and one loader, tagged `minecraft-<version>-<loader>`. The card has a tab for every such release, including a mod that publishes only one. Each release ships its jars and a prebuilt `all-jars.zip`; download all is that file. A repository that still has only an older `v*` release keeps a single jar list, and a release that mixed several loaders in one note still splits them into loader tabs.

@@ -1,28 +1,30 @@
 # Soon
 
-Одна общая онлайн-доска без аккаунтов. Все видят одно пространство. Штрихи хранятся в MongoDB, картинки — в Cloudinary (дедуп по SHA-256; с доски и с CDN удаляются вместе).
+**[English](README.md)** · **[Русский](README.ru.md)**
 
-## Возможности
+One shared online board, with no accounts. Everyone sees the same space. Strokes are stored in MongoDB. Pictures are stored in Cloudinary (deduplicated by SHA-256; a picture is removed from the board and from the CDN together).
 
-- Выбор, карандаш, кистевой ластик и картинки (размер и поворот через выделение; Ctrl сохраняет пропорции)
-- Рамка выделения как в проводнике (перетаскивание пустого места), холст — СКМ или пробел
-- Чат на T (как в Minecraft), история 300 сообщений в памяти комнаты
-- Спектр цвета с непрозрачностью (RGBA), русский и английский интерфейс
-- Горячие клавиши по физическим клавишам, на любой раскладке
-- Ctrl+C / Ctrl+V / Ctrl+Z / Ctrl+Y, вставка картинок из буфера и drag-and-drop
-- Живые курсоры, список людей, уникальный ник, переход к человеку
-- Метки по краям экрана, если чужой курсор вне кадра
-- Сворачиваемая боковая панель поверх холста, адаптация под телефон
+## Features
 
-## Запуск
+- Select, pencil, a brush eraser, and pictures (resize and rotate through the selection; Ctrl keeps the aspect ratio)
+- A file-manager selection rectangle (drag empty space). Pan the canvas with the middle mouse button or Space
+- Chat on T, as in Minecraft. The room keeps the last 300 messages in memory
+- A colour spectrum with opacity (RGBA). The interface is Russian and English
+- Hotkeys follow the physical keys, on either keyboard layout
+- Ctrl+C / Ctrl+V / Ctrl+Z / Ctrl+Y, paste pictures from the clipboard, and drag-and-drop
+- Live cursors, a people list, a unique nick, and a jump to a person
+- Edge markers when someone else's cursor is off screen
+- A collapsible sidebar over the canvas, and a layout that fits a phone
 
-Из корня монорепозитория доска доступна по адресу `/soon`. Локально:
+## Run
+
+From the monorepo root the board is at `/soon`. Locally:
 
 ```bash
 pip install -r requirements.txt
 python main.py --web
 ```
 
-Откройте [http://localhost:8000/soon](http://localhost:8000/soon). Нужны `MONGODB_URI` и переменные Cloudinary (`CLOUDINARY_URL` или `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET`), иначе картинки не сохраняются.
+Open [http://localhost:8000/soon](http://localhost:8000/soon). `MONGODB_URI` and the Cloudinary variables (`CLOUDINARY_URL`, or `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET`) are required, or pictures are not saved.
 
-`GET /soon/api` называет маршруты. `GET /soon/api/board` читает общую доску. `POST /soon/api/upload` сохраняет картинку, `GET /soon/api/media?id={id}` отдаёт одну сохранённую картинку. Штрихи и курсоры идут по WebSocket на `/soon/ws`.
+`GET /soon/api` names the routes. `GET /soon/api/board` reads the shared board. `POST /soon/api/upload` stores a picture. `GET /soon/api/media?id={id}` returns one stored picture. Strokes and cursors travel over the WebSocket at `/soon/ws`.

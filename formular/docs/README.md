@@ -1,82 +1,84 @@
-# Formular: проектная документация переработки
+# Formular: redesign notes
 
-Этот каталог описывает, что нужно сделать с formular, какие у этого есть проблемы и ограничения и как их решать. Основан на исследовании от 2026-10-03: код проекта и экосистемы, проверки живого Space и API Hugging Face, веб-источники (сводка — в `10-research.md`).
+**[English](README.md)** · **[Русский](README.ru.md)**
 
-**Статус:** владелец 2026-10-04 разрешил начать реализацию по `09-roadmap.md`. После просмотра сайта переработка этапов 0–2 убрана из кода (решение D17): живой formular — прежний интерфейс плюс распознавание речи и озвучка. Документы этапов описывают дальнейшую цель, а не текущий код. Живой REST описан в [`../README.md`](../README.md).
+This directory says what still has to be done to formular, which limits apply, and how to deal with them. It rests on the research of 2026-10-03: the project and the surrounding code, checks of the live Space and the Hugging Face API, and web sources (the summary is in `10-research.md`).
 
-## Цель
+**Status:** on 2026-10-04 the owner allowed implementation to start from `09-roadmap.md`. After looking at the site, the stage 0–2 rewrite was taken back out of the code (decision D17): the live formular is the previous interface plus speech to text and text to speech. The stage documents describe the later goal, not the code that is running. The live REST API is described in [`../README.md`](../README.md).
 
-Превратить formular из конвертера «один файл → один формат» в максимальный any-to-any конвертер, где грань между конвертацией и преобразованием данных почти стирается:
+## Goal
 
-- все загруженные файлы и все результаты лежат в общем рабочем пространстве; интерфейс показывает, что можно сделать с файлом и с комбинацией файлов (видео + аудио → замена дорожки, картинка + аудио → видео, шаблон + таблица → пачка документов);
-- операции соединяются в цепочки; результат любой операции — новый файл, с которым можно работать дальше;
-- долгие операции выполняются фоновыми задачами; пользователь может закрыть вкладку и вернуться по временной ссылке, пока не истёк срок;
-- весь серверный функционал доступен через API;
-- AI-операции явно помечены; модели подбираются автоматически, пользователь может указать свою;
-- UX не хуже текущего: лассо, горячие клавиши, локальные превью, живое превью эффектов.
+Turn formular from a "one file to one format" converter into the widest any-to-any converter, where the line between conversion and transforming data almost disappears:
 
-## Решения владельца
+- every uploaded file and every result lives in one shared workspace; the interface shows what can be done with a file and with a combination of files (video + audio replaces the track, picture + audio becomes video, a template + a table becomes a batch of documents);
+- operations join into chains; the result of any operation is a new file that can be used again;
+- long operations run as background jobs; the user can close the tab and come back by a temporary link until it expires;
+- everything the server can do is available through the API;
+- AI operations are marked as such; models are chosen automatically, and the user can name one;
+- the experience stays at least as good as today: lasso, hotkeys, local previews, a live preview of effects.
 
-| # | Дата | Решение | Следствие |
+## Owner decisions
+
+| # | Date | Decision | What follows |
 |---|---|---|---|
-| D1 | 2026-10-03 | Аккаунт HF бесплатный; Space `Nargan/projects` — legacy-контейнер, на который распространяются старые бесплатные условия Docker Spaces | Новый Docker/CPU Space создать нельзя. Всё серверное живёт в этом Space вместе с соседями. Не делать с Space ничего, что HF может счесть пересозданием или дублированием |
-| D2 | 2026-10-03 | AI — только то, что можно выполнить бесплатно своими силами | Исполнители AI: CPU Space и браузер пользователя (WASM/WebGPU). Без входа через HF, Inference Providers и ZeroGPU за счёт посетителя |
-| D3 | 2026-10-03 | Модели — только с пермиссивными лицензиями | Фильтр лицензий в автоподборе моделей; политика — в `02-constraints.md` |
-| D4 | 2026-10-03 | Ссылка нужна, чтобы пользователь успел забрать результат: десятки минут – часы, максимум сутки | Срок жизни рабочего пространства ≤ 24 ч; долговременное хранилище не требуется |
-| D5 | 2026-10-03 | MongoDB и Cloudinary можно использовать; медиа в Cloudinary маскировать так же, как в netlazy | Mongo — метаданные и очередь задач. Часть про Cloudinary сужена решением D13 |
-| D6 | 2026-10-03 | Конкретные модели не хардкодить: автоподбор лучшей модели + ручной выбор пользователем | Алгоритм — в `04-ai.md` |
-| D7 | 2026-10-03 | Все AI-операции чётко помечены в UI | Спецификация — в `06-ux.md`, маркировка результатов — в `04-ai.md` |
-| D8 | 2026-10-03 | Сейчас — только документация, без кода | **Отменено 2026-10-04** решением D9 |
-| D9 | 2026-10-04 | Начать реализацию по этапам `09-roadmap.md`, с этапа 0 | Каждый этап оставляет formular рабочим. Общие контракты хаба не ломать. Настройки legacy-Space не менять |
-| D10 | 2026-10-04 | AGPL- и GPL-библиотеки допустимы внутри процесса formular. PyMuPDF не заменять | Политика моделей (D3) не меняется. P16 закрыт: PyMuPDF остаётся |
-| D11 | 2026-10-04 | Java в образе для декомпиляции не добавлять, пока нет отдельного расчёта места в образе, памяти и CPU | Этап 8 до этого расчёта не ставит JRE и не тащит инструменты, которым она нужна |
-| D12 | 2026-10-04 | Ключ шифрования держать в ссылке пользователя (фрагмент URL), не серверным мастер-ключом | Сервер не хранит ключ. После рестарта зеркало без ключа не читается. Зеркала всё равно нет — см. D13 |
-| D13 | 2026-10-04 | Зеркало файлов в Cloudinary не делать | Байты только на локальном диске и только на срок рабочего пространства: от 12 часов, не дольше 24 (D4). Рестарт диска стирает файлы; это показывается пользователю. MongoDB по D5 остаётся для метаданных и очереди |
-| D14 | 2026-10-04 | Секрет `FORMULAR_HF_TOKEN` не добавлять | Это не ключ публичного API. Публичный API formular остаётся без токена. Поиск и скачивание моделей — анонимно, с кэшем. Секрет на legacy-Space не заводить |
-| D15 | 2026-10-04 | Перевод PDF можно делать через BabelDOC (AGPL-3.0) | Согласуется с D10. Подключать на этапе 7, не раньше |
-| D16 | 2026-10-04 | Серверные модели скачиваются после старта и удаляются, когда задача их отпустила. Оркестратор пускает formular только на хосты Hugging Face и не снимает глушение сети у проектов без списка | Память formular на hf — 5120 МиБ внутри общего бюджета 12288. Временный каталог 8192 МиБ, один файл до 4096 МиБ. CPU процессов с nice не ниже 19 не убивает worker; память, процессы и диск по-прежнему убивают. PyTorch и Java в образ не входят |
-| D17 | 2026-10-04 | Вернуть интерфейс и конвертер к снимку до переработки. Первые AI-операции в этом интерфейсе: речь → текст и текст → речь. Веса этих операций остаются в кэше временного каталога, пока хватает лимита, чтобы пример голоса не скачивался заново | Отдельной панели нет: пометка AI стоит на чипе формата. Распознавание — Whisper tiny (MIT), до 3 минут. Озвучка — четыре английских голоса с public-domain датасетами (Norman, John, LJ Speech, Cori); русских голосов с непротиворечивой лицензией в этом рантайме нет. Лимит исходящих запросов позже поднят решением D18. Кэш стирается вместе с диском Space |
-| D18 | 2026-10-04 | Озвучка сама делит текст по языкам, в том числе внутри одного файла, и говорит голосом этого языка, если для него есть пермиссивная модель. Лимит исходящих запросов formular на hf — 2400 в минуту | Английский фрагмент говорит выбранным голосом. Немецкий и французский — MLS, CC-BY-4.0, обучение с нуля. Испанский — carlfm, public domain. Нидерландский — rdh и nathalie, CC0. Шведский — nst, CC0. Украинский — lada и mykyta в одной модели CC0; она читает буквы, поэтому заголовок файла перед запуском помечается как буквенный, иначе абзац схлопывается в несколько секунд. Русский по-прежнему без отдельного голоса: доступные модели Piper дообучены с непермиссивной английской базы или имеют запрещённую лицензию, поэтому русский фрагмент читает выбранный английский голос. 2400 запросов хватает на данные произношения: это сотни мелких файлов, и у каждого файла два соединения |
-| D19 | 2026-10-09 | Озвучка и распознавание входят в поиск пути, а не только в пары «txt → аудио» и «аудио/видео → txt» | Формат, который обычными шагами доходит до txt, можно озвучить. Формат, который обычными шагами доходит до аудио или видео, можно распознать и конвертировать дальше во всё, что получается из txt. Прямая конвертация медиа не заменяется на «распознать и прочитать заново». Пометка AI стоит на цели, чей выбранный путь содержит речевой шаг. Картинки из этого правила вынесены решением D20 |
-| D20 | 2026-10-16 | Картинку не озвучивать, даже если поиск пути доводит её до txt через pdf | `jpg`, `png`, `webp` и `svg` по-прежнему конвертируются в картинки и pdf. Цели `mp3`, `wav` и `ogg` для них не предлагаются и не выполняются: текст, снятый со страницы с рисунком, не является текстом документа. Озвучка документов, таблиц и разметки и распознавание аудио и видео остаются по D19 |
-| D21 | 2026-10-16 | Сложная вёрстка PDF в markdown упрощается до текста, а картинка содержания получает временную ссылку | Колонки, точечные заполнители, колонтитулы, подложка страницы и рамка под словами не переносятся: остаётся текст в порядке чтения. Картинка, которая сама является содержанием, получает ссылку. Хост ссылок заменён решением D22. Если хост не принял файл, текст всё равно отдаётся |
-| D22 | 2026-10-16 | Картинки из PDF публикуются на Imgur анонимно, через Client ID из секрета Space | Секрет называется `SHAREX_IMGUR_CLIENT_ID` и попадает в процесс только потому, что имя есть в `env_allowlist`. Это Client ID приложения для заголовка `Authorization: Client-ID`, не токен пользователя. Свой идентификатор владелец не получил, поэтому секрет — публичный идентификатор для анонимной публикации. Картинка на Imgur остаётся, пока её не удалят. Если идентификатора нет, квота исчерпана или загрузка отклонена, та же картинка остаётся в самом markdown. Сетка, у которой ячейки стоят столбцами, записывается таблицей markdown, а не абзацем. В списке хостов `tmpfiles.org` заменён на `api.imgur.com` |
-| D23 | 2026-10-18 | Прямое медиа в браузере считает однопоточный ffmpeg.wasm, серверный ffmpeg остаётся | Пары `mp4`, `webm`, `mp3`, `wav`, `ogg` и `gif` без дополнительных флагов и без речевого шага страница считает ядром `@ffmpeg/core` 0.12.6. Ядро GPL качается при сборке образа в `static/vendor/ffmpeg` и в git не хранится. Многопоточная сборка не используется: для неё нужны заголовки изоляции на общем origin. API, картинки, архивы, документы и речь по-прежнему идут через сервер. Если ядро не загрузилось, та же пара уходит на сервер |
-| D24 | 2026-10-18 | Конфиг получается только из конфига | `json`, `yaml`, `toml` и `xml` переводятся друг в друга. Проза, документ, таблица, картинка и транскрипт в них не заворачиваются: такой файл выглядел бы как данные, но был бы абзацем внутри фиктивного корня. Транскрипт по-прежнему можно получить текстом и документом (`txt`, `md`, `html`, `pdf`, `docx`) |
-| D25 | 2026-10-18 | Файл крупнее одного запроса собирается из частей | Один запрос на hf по-прежнему не больше 128 МиБ. Страница режет файл на части по 32 МиБ и собирает его в той же сессии. Собранный файл — до 3 ГиБ: это меньше предела одного файла в 4 ГиБ и оставляет во временном каталоге 8 ГиБ место под кэш моделей и результат. Результат по-прежнему до 128 МиБ. Минута трафика 512 МиБ, поэтому загрузка на 3 ГиБ занимает несколько минут. Архив по-прежнему распаковывается не больше чем на 128 МиБ |
+| D1 | 2026-10-03 | The HF account is free; Space `Nargan/projects` is a legacy container that still has the old free Docker Spaces terms | A new Docker/CPU Space cannot be created. Every server-side piece lives in this Space next to the others. Do nothing to the Space that HF could treat as recreating or duplicating it |
+| D2 | 2026-10-03 | AI is only what can be done for free with our own means | AI runs on the CPU Space and in the user's browser (WASM/WebGPU). No HF login, Inference Providers, or ZeroGPU charged to the visitor |
+| D3 | 2026-10-03 | Models only with permissive licenses | The automatic picker filters licenses; the policy is in `02-constraints.md` |
+| D4 | 2026-10-03 | The link has to last long enough for the user to collect the result: tens of minutes to hours, at most a day | A workspace lives at most 24 hours; long-term storage is not required |
+| D5 | 2026-10-03 | MongoDB and Cloudinary may be used; media in Cloudinary is masked the same way as in netlazy | Mongo holds metadata and the job queue. The Cloudinary part was narrowed by D13 |
+| D6 | 2026-10-03 | Do not hardcode particular models: pick the best one automatically, and let the user choose | The algorithm is in `04-ai.md` |
+| D7 | 2026-10-03 | Every AI operation is clearly marked in the UI | The specification is in `06-ux.md`, and result marking is in `04-ai.md` |
+| D8 | 2026-10-03 | For now, documentation only, no code | **Cancelled on 2026-10-04** by D9 |
+| D9 | 2026-10-04 | Start implementation by the stages in `09-roadmap.md`, from stage 0 | Each stage leaves formular working. Do not break the hub's shared contracts. Do not change legacy Space settings |
+| D10 | 2026-10-04 | AGPL and GPL libraries are acceptable inside the formular process. Do not replace PyMuPDF | The model policy (D3) stays. P16 is closed: PyMuPDF stays |
+| D11 | 2026-10-04 | Do not add Java to the image for decompilation until there is a separate estimate of image size, memory, and CPU | Until that estimate, stage 8 does not install a JRE and does not pull tools that need one |
+| D12 | 2026-10-04 | Keep the encryption key in the user's link (the URL fragment), not in a server master key | The server does not store the key. After a restart a mirror cannot be read without the key. There is no mirror anyway; see D13 |
+| D13 | 2026-10-04 | Do not mirror files to Cloudinary | Bytes stay on the local disk and only for the life of the workspace: from 12 hours, no longer than 24 (D4). A disk restart erases files; the user is shown that. MongoDB from D5 remains for metadata and the queue |
+| D14 | 2026-10-04 | Do not add the secret `FORMULAR_HF_TOKEN` | It is not a public API key. The public formular API stays without a token. Model search and download stay anonymous, with a cache. Do not create the secret on the legacy Space |
+| D15 | 2026-10-04 | PDF translation may use BabelDOC (AGPL-3.0) | This agrees with D10. Connect it at stage 7, not earlier |
+| D16 | 2026-10-04 | Server models are downloaded after startup and deleted when the job releases them. The orchestrator sends formular only to Hugging Face hosts and does not lift the network mute for a project that has no host list | formular memory on hf is 5120 MiB inside a shared budget of 12288. The temporary directory is 8192 MiB, one file up to 4096 MiB. CPU of processes with nice 19 or higher does not kill the worker; memory, processes, and disk still do. PyTorch and Java are not in the image |
+| D17 | 2026-10-04 | Return the interface and the converter to the snapshot from before the rewrite. The first AI operations in this interface are speech to text and text to speech. The weights of those operations stay in the temporary-directory cache while the limit allows, so a voice sample is not downloaded again | There is no separate panel: the AI mark sits on the format chip. Recognition is Whisper tiny (MIT), up to 3 minutes. Speech is four English voices from public-domain datasets (Norman, John, LJ Speech, Cori); this runtime has no Russian voice with a consistent license. The outbound request limit was later raised by D18. The cache is wiped together with the Space disk |
+| D18 | 2026-10-04 | Speech splits text by language, including inside one file, and speaks with that language's voice when a permissive model exists. formular's outbound request limit on hf is 2400 per minute | An English span uses the chosen voice. German and French are MLS, CC-BY-4.0, trained from scratch. Spanish is carlfm, public domain. Dutch is rdh and nathalie, CC0. Swedish is nst, CC0. Ukrainian is lada and mykyta in one CC0 model; it reads letters, so the file title is marked as letter-by-letter before the run, or a paragraph collapses into a few seconds. Russian still has no voice of its own: the available Piper models were fine-tuned from a non-permissive English base or carry a forbidden license, so a Russian span is read by the chosen English voice. 2400 requests covers pronunciation data: hundreds of small files, two connections each |
+| D19 | 2026-10-09 | Speech and recognition take part in path finding, not only in the pairs "txt to audio" and "audio/video to txt" | A format that reaches txt by ordinary steps can be spoken. A format that reaches audio or video by ordinary steps can be recognized and converted onward into anything that comes from txt. A direct media conversion is not replaced by "recognize and read it again". The AI mark sits on a target whose chosen path contains a speech step. Pictures were taken out of this rule by D20 |
+| D20 | 2026-10-16 | Do not speak a picture, even if path finding reaches txt through pdf | `jpg`, `png`, `webp`, and `svg` still convert to pictures and pdf. The targets `mp3`, `wav`, and `ogg` are not offered for them and are not run: text lifted off a page of a drawing is not the text of a document. Speaking documents, tables, and markup, and recognizing audio and video, stay under D19 |
+| D21 | 2026-10-16 | Complex PDF layout becomes plain text in markdown, and a picture that is the content gets a temporary link | Columns, dot leaders, running headers, the page background, and a frame under the words are not carried over: the text remains in reading order. A picture that is itself the content gets a link. D22 replaced the link host. If the host rejects the file, the text is still returned |
+| D22 | 2026-10-16 | Pictures from a PDF are published to Imgur anonymously, through a Client ID from a Space secret | The secret is named `SHAREX_IMGUR_CLIENT_ID` and reaches the process only because the name is in `env_allowlist`. It is an application Client ID for the header `Authorization: Client-ID`, not a user token. The owner did not receive a private identifier, so the secret is a public identifier for anonymous upload. A picture stays on Imgur until someone deletes it. If the identifier is missing, the quota is spent, or the upload is rejected, the same picture stays inside the markdown. A grid whose cells are stored in columns is written as a markdown table, not as a paragraph. In the host list `tmpfiles.org` was replaced by `api.imgur.com` |
+| D23 | 2026-10-18 | Direct media in the browser is computed by single-threaded ffmpeg.wasm; server ffmpeg remains | Pairs of `mp4`, `webm`, `mp3`, `wav`, `ogg`, and `gif` with no extra flags and no speech step are computed on the page by `@ffmpeg/core` 0.12.6. The GPL core is downloaded when the image is built, into `static/vendor/ffmpeg`, and is not stored in git. The multithreaded build is not used: it needs isolation headers on a shared origin. The API, pictures, archives, documents, and speech still go through the server. If the core fails to load, the same pair goes to the server |
+| D24 | 2026-10-18 | Config comes only from config | `json`, `yaml`, `toml`, and `xml` convert into each other. Prose, a document, a table, a picture, and a transcript are not wrapped in them: such a file would look like data but would be a paragraph inside a fake root. A transcript can still be obtained as text and as a document (`txt`, `md`, `html`, `pdf`, `docx`) |
+| D25 | 2026-10-18 | A file larger than one request is assembled from pieces | One request on hf is still at most 128 MiB. The page cuts the file into 32 MiB pieces and assembles it in the same session. The assembled file is up to 3 GiB: less than the 4 GiB single-file cap, and it leaves room in the 8 GiB temporary directory for the model cache and the result. The result is still at most 128 MiB. A minute of traffic is 512 MiB, so a 3 GiB upload takes several minutes. An archive still unpacks to at most 128 MiB |
 
-Новые решения добавлять в эту таблицу с датой. Если решение отменяет старое, старое не удалять, а помечать как отменённое.
+Add new decisions to this table with a date. If a decision cancels an older one, do not delete the older one: mark it cancelled.
 
-## Решения, которые ждут владельца
+## Decisions waiting on the owner
 
-1. Приём жалоб на содержимое (по DSA, ст. 16) и регистрация DMCA-агента (по желанию, для США). Это не то же самое, что маскировка файлов от стороннего хранилища: маскировка скрывает байты от провайдера, а жалоба — способ третьего лица попросить удалить конкретное рабочее пространство. При D13 файлы и так живут только на диске Space и не дольше суток. Нужно явное «да» или «нет» на короткую форму «пожаловаться», которая удаляет пространство. (`02-constraints.md`, раздел 6.)
+1. Accepting complaints about content (DSA, article 16) and registering a DMCA agent (optional, for the United States). This is not the same as masking files from a third-party store: masking hides bytes from the provider, and a complaint is how a third party asks to delete one workspace. Under D13 the files already live only on the Space disk and for no more than a day. An explicit yes or no is needed for a short "report" form that deletes the workspace. (`02-constraints.md`, section 6.)
 
-## Карта документов
+## Document map
 
-| Файл | Содержание |
+| File | Contents |
 |---|---|
-| `01-current-state.md` | Как устроен formular сейчас, что в UX надо сохранить, известные баги и проблемы с решениями |
-| `02-constraints.md` | Ограничения: платформа HF, лимиты оркестратора, контракты экосистемы, сканеры, лицензии, право, лимиты внешних сервисов |
-| `03-architecture.md` | Целевая архитектура: рабочее пространство, типы, реестр операций, планировщик, исполнители, задачи, хранение, ссылки, безопасность |
-| `04-ai.md` | AI: что реально при решениях D2/D3, каталог моделей, автоподбор, адаптеры, кэш моделей, маркировка, перевод документов, декомпиляция |
-| `05-api.md` | Публичный API: эндпоинты, формат цепочки, лимиты, совместимость, MCP |
-| `06-ux.md` | UX-спецификация: выделение, панель действий, комбинации перетаскиванием, палитра команд, задачи, горячие клавиши, пометка AI |
-| `07-catalog.md` | Каталог конвертаций и операций по доменам с движками, лицензиями, исполнителями и приоритетами |
-| `08-infrastructure.md` | Конкретные изменения `orchestrator.toml`, супервизора, Docker-образа, тестов и CI |
-| `09-roadmap.md` | Этапы работ, критерии приёмки, зависимости, риски |
-| `10-research.md` | Проверенные факты с источниками и датами, открытые вопросы |
+| `01-current-state.md` | How formular works now, which parts of the experience to keep, known bugs, and problems with their resolutions |
+| `02-constraints.md` | Limits: the HF platform, orchestrator limits, ecosystem contracts, scanners, licenses, law, limits of outside services |
+| `03-architecture.md` | Target architecture: workspace, types, operation registry, planner, executors, jobs, storage, links, safety |
+| `04-ai.md` | AI under D2/D3: model catalog, automatic choice, adapters, model cache, marking, document translation, decompilation |
+| `05-api.md` | Public API: endpoints, chain format, limits, compatibility, MCP |
+| `06-ux.md` | Experience: selection, action panel, drag combinations, command palette, jobs, hotkeys, the AI mark |
+| `07-catalog.md` | Catalog of conversions and operations by domain, with engines, licenses, executors, and priorities |
+| `08-infrastructure.md` | Concrete changes to `orchestrator.toml`, the supervisor, the Docker image, tests, and CI |
+| `09-roadmap.md` | Stages, acceptance checks, dependencies, risks |
+| `10-research.md` | Checked facts with sources and dates, and open questions |
 
-## Глоссарий
+## Glossary
 
-- **Рабочее пространство (workspace)** — набор файлов и задач одного пользователя, доступный по временной ссылке; живёт не дольше 24 часов.
-- **Ассет (asset)** — любой файл в рабочем пространстве: загруженный или полученный операцией. Помнит своё происхождение.
-- **Вид (kind)** — смысловой тип данных: документ, таблица, изображение, аудио, видео, субтитры, 3D-модель, архив-коллекция и т. д.
-- **Формат (format)** — конкретная сериализация вида: `mp4`, `docx`, `glb`.
-- **Операция (operation)** — типизированное действие с ролями входов, параметрами и выходами: `convert`, `video.replace_audio`, `pdf.merge`, `audio.transcribe`.
-- **Роль входа** — именованный слот операции: `video`, `audio`, `watermark`, `template`, `data`.
-- **Исполнитель (executor)** — где выполняется шаг: браузер пользователя или сервер (CPU Space).
-- **Цепочка / рецепт (recipe)** — граф шагов-операций; один и тот же JSON для UI и API.
-- **Задача (job)** — запуск рецепта на сервере с очередью, прогрессом и восстановлением после рестарта.
-- **Коллекция** — ассет, содержащий другие ассеты: архив, многостраничный PDF, набор кадров видео. Операции над элементом можно применить ко всем элементам коллекции.
-- **Адаптер модели** — код, который умеет запускать определённое семейство моделей для определённой задачи.
-- **Ссылка-ключ (capability link)** — неугадываемая ссылка на рабочее пространство; ключ шифрования хранится во фрагменте URL после `#` и не попадает на сервер сам по себе.
+- **Workspace** — one user's files and jobs, reached by a temporary link; it lives no longer than 24 hours.
+- **Asset** — any file in the workspace, uploaded or produced by an operation. It remembers where it came from.
+- **Kind** — the meaning of the data: document, table, image, audio, video, subtitles, a 3D model, an archive collection, and so on.
+- **Format** — one serialization of a kind: `mp4`, `docx`, `glb`.
+- **Operation** — a typed action with input roles, parameters, and outputs: `convert`, `video.replace_audio`, `pdf.merge`, `audio.transcribe`.
+- **Input role** — a named slot of an operation: `video`, `audio`, `watermark`, `template`, `data`.
+- **Executor** — where a step runs: the user's browser, or the server (CPU Space).
+- **Chain / recipe** — a graph of operation steps; the same JSON for the UI and the API.
+- **Job** — a recipe run on the server, with a queue, progress, and recovery after a restart.
+- **Collection** — an asset that contains other assets: an archive, a multi-page PDF, a set of video frames. An operation on one element can be applied to every element of the collection.
+- **Model adapter** — code that knows how to run one family of models for one task.
+- **Capability link** — an unguessable link to a workspace; the encryption key is stored in the URL fragment after `#` and does not reach the server by itself.

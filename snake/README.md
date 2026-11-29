@@ -1,25 +1,27 @@
-# Snake — неоновая змейка
+# Snake
 
-**Snake** — это классическая игра «Змейка» в современном неоновом исполнении с частицами, анимацией и адаптивным интерфейсом. Проект реализован на **FastAPI** (для раздачи статики) и полностью на **JavaScript** (игровая логика, отрисовка, эффекты).
+**[English](README.md)** · **[Русский](README.ru.md)**
 
-## Технологический стек
+**Snake** is the classic snake game in a neon look, with particles, animation, and a layout that fits the screen. **FastAPI** only serves the static files. The game itself is **JavaScript**: logic, drawing, and effects.
 
-- **Backend**: Python 3.8+, FastAPI (только для обслуживания статических файлов и маршрутизации)
+## Stack
+
+- **Backend**: Python 3.8+, FastAPI, only for static files and routes
 - **Frontend**:
-  - Чистый **JavaScript** (ES6) без фреймворков
-  - **Canvas API** — отрисовка игрового поля, змейки, еды
-  - **Анимация частиц** — создание визуальных эффектов при событиях (поедание еды, повышение уровня, окончание игры)
-  - **Bootstrap 5** и **Bootstrap Icons** — элементы интерфейса и кнопки
-  - Кастомный **CSS3** — неоновые цвета, анимации свечения, пульсации, адаптивность
-- **Управление**: клавиши `W A S D` или стрелки, поддержка русского и английского языков (используются `event.code`), а также кнопки на экране
-- **Особенности игры**:
-  - Телепортация через границы поля
-  - Три типа еды: обычная (зелёная), особенная (голубая), бонусная (жёлтая) — с разной ценностью
-  - Повышение уровня (скорости) через каждые 5 очков
-  - Индикатор текущего направления движения
-  - Эффекты частиц при поедании еды, повышении уровня, окончании игры
-  - Полноэкранный режим
+  - Plain **JavaScript** (ES6), no framework
+  - **Canvas API** draws the field, the snake, and the food
+  - **Particle animation** on eating, on a level change, and on game over
+  - **Bootstrap 5** and **Bootstrap Icons** for the interface and the buttons
+  - Custom **CSS3**: neon colours, glow, pulse, and a layout that fits the screen
+- **Controls**: `W A S D` or the arrow keys. Russian and English layouts both work, because the game reads `event.code`. On-screen buttons work too
+- **Play**:
+  - The snake wraps around the edges of the field
+  - Three foods: ordinary (green), special (cyan), and bonus (yellow), each worth a different amount
+  - The level, and the speed, rise every 5 points
+  - An indicator shows the current direction
+  - Particles on eating, on a level change, and on game over
+  - Full screen
 
-Игра запускается в браузере и полностью интерактивна без необходимости в сложном бэкенде.
+The game runs in the browser. It does not need a heavy backend.
 
-Хаб отдаёт её на `/snake`. `GET /snake/api/snake-backgrounds` возвращает имена видеофонов.
+The hub serves it at `/snake`. `GET /snake/api/snake-backgrounds` returns the names of the video backgrounds.

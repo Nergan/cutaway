@@ -1,23 +1,28 @@
 # EVENFEST
 
-**EVENFEST** — сайт для сообщества. Проект выполнен на **FastAPI** с серверными шаблонами **Jinja2** и индивидуальным дизайном.
+**[English](README.md)** · **[Русский](README.ru.md)**
 
-## Технологический стек
+**EVENFEST** is a community site. The project is **FastAPI** with **Jinja2** server templates and its own design.
+
+## Stack
+
 - **Backend**: Python 3.14, FastAPI
-- **Шаблонизация**: Jinja2
-- **База данных**: MongoDB (через `motor`)
-- **Frontend**: Bootstrap 5 (тема Darkly), Bootstrap Icons, кастомный CSS3
-- **Адаптивность**: Мобильная версия с трансформацией боковой панели в нижнюю навигацию
-- **Интерактивность**: Изменяемая ширина боковой панели (drag’n’drop) с сохранением в `localStorage`
+- **Templates**: Jinja2
+- **Database**: MongoDB (through `motor`)
+- **Frontend**: Bootstrap 5 (Darkly theme), Bootstrap Icons, custom CSS3
+- **Layout**: a mobile version that turns the sidebar into a bottom navigation bar
+- **Interaction**: the sidebar width can be dragged, and the width is kept in `localStorage`
 
-## Архитектура запуска
-Проект поддерживает три режима работы благодаря модульной архитектуре:
-1. **В составе экосистемы**: Маршруты монтируются в корневой `main.py`.
-2. **Standalone Web**: Запуск локального сервера FastAPI через `python main.py --web`.
-3. **Standalone Desktop**: Запуск в виде оконного настольного приложения через `Eel` (просто `python main.py`).
+## How it starts
+
+The modular layout supports three modes:
+
+1. **Inside the hub**: routes are mounted from the root `main.py`.
+2. **Standalone web**: a local FastAPI server via `python main.py --web`.
+3. **Standalone desktop**: a windowed desktop app via `Eel` (`python main.py`).
 
 ## API
 
-Хаб отдаёт сайт на `/evenfest`.
+The hub serves the site at `/evenfest`.
 
-`GET /evenfest/api` возвращает меню. `GET /evenfest/api/pages` перечисляет страницы, для которых есть шаблон: заголовок, подзаголовок, ссылку и признак, есть ли текст в базе. `GET /evenfest/api/pages/{id}` возвращает ту страницу целиком, включая `content` — HTML, который шаблон вставляет в текст страницы, и то же меню. Неизвестная страница отвечает `404`.
+`GET /evenfest/api` returns the menu. `GET /evenfest/api/pages` lists the pages that have a template: title, subtitle, link, and whether the database has body text. `GET /evenfest/api/pages/{id}` returns that page in full, including `content` — the HTML the template inserts into the page — and the same menu. An unknown page answers `404`.
