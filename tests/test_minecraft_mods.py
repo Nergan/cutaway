@@ -187,6 +187,7 @@ def test_page_shows_a_mod_compactly_with_the_design_controls():
         modrinth_state="moderation",
         modrinth_url="https://modrinth.com/mod/tamed-phantoms",
         modrinth_status="processing",
+        nexus_url="https://www.nexusmods.com/minecraft/mods/1562",
         license_text="Mozilla Public License Version 2.0\nThis is the license body.",
         readme_ru="# Приручение\n\nПодробности тут.",
         releases=[
@@ -204,7 +205,9 @@ def test_page_shows_a_mod_compactly_with_the_design_controls():
     )
     page = render_page(Catalog(mods=[mod], fetched_at=1_700_000_000), "ru", "name")
     assert "Приручение фантомов" in page
-    assert "ещё проходит модерацию" in page
+    assert 'href="https://www.nexusmods.com/minecraft/mods/1562"' in page
+    assert "ещё проходит модерацию" not in page
+    assert ">Modrinth<" not in page
     assert "tamedphantoms-1.0.0.jar" in page
     assert "kotlinforforge-5.8.0-all.jar" in page
     assert "MPL-2.0" in page
@@ -529,14 +532,35 @@ def test_about_website_is_the_only_modrinth_page(monkeypatch):
     hidden = _build_mod(repo, {}, False, "")
     assert hidden.modrinth_state == "unavailable"
     assert hidden.modrinth_url == ""
+    assert hidden.nexus_url == "https://www.nexusmods.com/minecraft/mods/1558"
     listed = _build_mod({**repo, "homepage": "https://modrinth.com/mod/placed-sticks/"}, {}, False, "")
     assert listed.modrinth_url == "https://modrinth.com/mod/placed-sticks"
     assert listed.modrinth_state == "linked"
+    assert listed.nexus_url == hidden.nexus_url
+    other = _build_mod(
+        {
+            "name": "not-on-nexus-mod",
+            "html_url": "https://github.com/Nergan/not-on-nexus-mod",
+            "default_branch": "main",
+            "license": {"spdx_id": "MIT", "name": "MIT"},
+            "homepage": "https://modrinth.com/mod/example",
+        },
+        {},
+        False,
+        "",
+    )
+    assert other.nexus_url == ""
+    assert other.modrinth_url == "https://modrinth.com/mod/example"
     assert modrinth_website("https://github.com/Nergan/placed-sticks-mod") == ""
     assert modrinth_website("") == ""
-    page = render_page(Catalog(mods=[listed, hidden]), "en", "name")
-    assert page.count('href="https://modrinth.com/mod/placed-sticks"') == 1
-    assert 'class="btn ext is-disabled"' in page
+    page = render_page(Catalog(mods=[listed, hidden, other]), "en", "name")
+    assert page.count('href="https://www.nexusmods.com/minecraft/mods/1558"') == 2
+    assert page.count('href="https://modrinth.com/mod/placed-sticks"') == 0
+    assert page.count('href="https://modrinth.com/mod/example"') == 0
+    assert page.count('class="btn ext is-disabled"') == 1
+    assert page.count("This mod was not found on Nexus.") == 1
+    assert ">Nexus<" in page
+    assert ">Modrinth<" not in page
     assert '<p class="note">No public Modrinth page' not in page
 
 
@@ -563,7 +587,9 @@ def test_unavailable_modrinth_is_a_hover_note_instead_of_a_paragraph():
     )
     page = render_page(Catalog(mods=[mod]), "en", "name")
     assert 'class="btn ext is-disabled"' in page
-    assert page.count("No public Modrinth page") == 1
+    assert page.count("This mod was not found on Nexus.") == 1
+    assert ">Nexus<" in page
+    assert ">Modrinth<" not in page
     assert 'title="No public Modrinth page' not in page
     assert '<p class="note">No public Modrinth page' not in page
 

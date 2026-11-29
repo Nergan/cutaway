@@ -21,7 +21,6 @@ _HASH = re.compile(r"^[0-9a-f]{64}$")
 _SIG = re.compile(r"^[0-9a-f]{64}$")
 _cache: dict[str, Any] = {"at": 0.0, "keys": []}
 _fails: dict[str, list[float]] = {}
-SEED_KEYS = ("3301", "rei", "muda muda")
 
 
 def gate_secret() -> bytes:

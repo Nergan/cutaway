@@ -26,7 +26,6 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from mikchan_map.biomes import biome_labels, filter_biomes, sample_grid
 from mikchan_map.gate import (
-    SEED_KEYS,
     active_secret,
     clear_gate_cache,
     client_host,
@@ -113,7 +112,7 @@ class MongoStore:
         collection = get_client()[DATABASE].access
         await collection.update_one(
             {"_id": "gate"},
-            {"$setOnInsert": {"keys": list(SEED_KEYS)}},
+            {"$setOnInsert": {"keys": []}},
             upsert=True,
         )
         clear_gate_cache()

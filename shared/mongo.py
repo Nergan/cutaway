@@ -43,13 +43,11 @@ def get_client() -> AsyncIOMotorClient:
         }
         if _env_flag('MONGO_TLS', True):
             kwargs['tls'] = True
-            # Проверка сертификата отключена по умолчанию только чтобы не
-            # менять поведение работающего деплоя. Atlas отдаёт сертификат
-            # обычного публичного CA, так что после проверки, что CA-бандл
-            # образа его принимает, поставить MONGO_TLS_ALLOW_INVALID_CERTS=0
-            # и убрать этот дефолт — сейчас соединение уязвимо к MITM.
+            # Atlas uses a public CA. Skipping the check made the connection
+            # open to a machine in the middle. Set MONGO_TLS_ALLOW_INVALID_CERTS=1
+            # only when a given image cannot verify that certificate.
             kwargs['tlsAllowInvalidCertificates'] = _env_flag(
-                'MONGO_TLS_ALLOW_INVALID_CERTS', True
+                'MONGO_TLS_ALLOW_INVALID_CERTS', False
             )
         _client = AsyncIOMotorClient(uri, **kwargs)
         logger.info(f"Shared Mongo client created (maxPoolSize={kwargs['maxPoolSize']})")

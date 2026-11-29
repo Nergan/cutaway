@@ -35,14 +35,18 @@ class InboxItemResponse(BaseModel):
 
 def _to_inbox_item(h, profile, is_sender: bool) -> InboxItemResponse:
     updated_at = h.updated_at or h.created_at
+    # A pending or declined request must not reveal either contact.
+    # The other person sees the contact only after they accept.
+    offered = h.offered_contact if h.status == "accepted" else None
+    returned = h.returned_contact if h.status == "accepted" else None
     return InboxItemResponse(
         id=h.id,
         type=h.handshake_type,
         status=h.status,
         is_sender=is_sender,
         is_read=h.is_read,
-        offered_contact=h.offered_contact,
-        returned_contact=h.returned_contact,
+        offered_contact=offered,
+        returned_contact=returned,
         message=h.message,
         created_at=h.created_at.isoformat(),
         updated_at=updated_at.isoformat(),

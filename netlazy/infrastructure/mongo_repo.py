@@ -138,29 +138,15 @@ class MongoSecurityRepository(SecurityRepository):
         return PoWChallenge(id=doc["id"], difficulty=doc["difficulty"], created_at=_force_utc(doc["created_at"]))
 
     async def is_banned(self, ip: str, fingerprint: str, user_id: Optional[str] = None) -> bool:
-        queries = []
-        if ip:
-            queries.append({"type": "ip", "value": ip})
-        if fingerprint:
-            queries.append({"type": "fingerprint", "value": fingerprint})
-        if user_id:
-            queries.append({"type": "user_id", "value": user_id})
-
-        if not queries:
+        del ip, fingerprint
+        if not user_id:
             return False
-        doc = await db_instance.bans_collection.find_one({"$or": queries})
+        doc = await db_instance.bans_collection.find_one({"type": "user_id", "value": user_id})
         return doc is not None
 
     async def apply_bans(self, ips: List[str], fingerprints: List[str], user_id: str) -> None:
-        trusted_ips = [t.strip() for t in settings.trusted_bot_ips.split(",") if t.strip()]
-        ips_to_ban = [ip for ip in ips if ip not in trusted_ips]
-
-        ops = []
-        for ip in ips_to_ban:
-            ops.append({"type": "ip", "value": ip, "created_at": datetime.now(timezone.utc)})
-        for fp in fingerprints:
-            ops.append({"type": "fingerprint", "value": fp, "created_at": datetime.now(timezone.utc)})
-        ops.append({"type": "user_id", "value": user_id, "created_at": datetime.now(timezone.utc)})
+        del ips, fingerprints
+        ops = [{"type": "user_id", "value": user_id, "created_at": datetime.now(timezone.utc)}]
 
         for op in ops:
             await db_instance.bans_collection.update_one(

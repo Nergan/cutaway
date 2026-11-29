@@ -164,7 +164,8 @@ api.interceptors.response.use(response => {
             return Promise.reject(error);
         }
 
-        if (error.response.status === 403) {
+        const forbidden = error.response.data?.detail;
+        if (error.response.status === 403 && forbidden === "banned") {
             store.state.isBanned = true;
             return Promise.reject(error);
         }

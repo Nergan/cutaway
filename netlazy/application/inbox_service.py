@@ -169,6 +169,12 @@ class InboxService:
         else:
             h.receiver_deleted = True
 
+        # A refusal stays in the database even after both people hide it.
+        # Deleting the row let the sender create the same request again.
+        if h.status == "declined":
+            await self._handshake_repo.update(h)
+            return
+
         if h.sender_deleted and h.receiver_deleted:
             await self._handshake_repo.delete(handshake_id)
         else:

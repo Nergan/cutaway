@@ -39,6 +39,7 @@ _TEXT = {
         "stale": "Could not refresh the list. Showing the last saved copy.",
         "fetch": "Could not load the list from GitHub.",
         "partial": "Some repositories could not be read.",
+        "nexus_missing": "This mod was not found on Nexus.",
         "modrinth": {
             "archived": "Archived on Modrinth.",
             "unlisted": "On Modrinth, hidden from search.",
@@ -68,6 +69,7 @@ _TEXT = {
         "stale": "Не удалось обновить список. Показана прошлая сохранённая копия.",
         "fetch": "Не удалось загрузить список с GitHub.",
         "partial": "Часть репозиториев прочитать не удалось.",
+        "nexus_missing": "На Nexus этот мод не найден.",
         "modrinth": {
             "archived": "Архив на Modrinth.",
             "unlisted": "Есть на Modrinth, скрыт из поиска.",
@@ -158,16 +160,14 @@ def _card(mod: ModEntry, lang: str, text: dict) -> str:
     links = [
         f'<a class="btn ext" href="{html.escape(mod.github_url, quote=True)}">GitHub</a>'
     ]
-    status = text["modrinth"].get(mod.modrinth_state, "")
-    if mod.modrinth_url and mod.modrinth_state not in {"unavailable", "missing"}:
-        links.append(f'<a class="btn ext" href="{html.escape(mod.modrinth_url, quote=True)}">Modrinth</a>')
+    status = ""
+    if mod.nexus_url:
+        links.append(f'<a class="btn ext" href="{html.escape(mod.nexus_url, quote=True)}">Nexus</a>')
     else:
-        tip = text["modrinth"]["unavailable"]
+        tip = text["nexus_missing"]
         links.append(
-            f'<span class="btn ext is-disabled" role="link" aria-disabled="true" tabindex="0">Modrinth<span class="tip">{html.escape(tip)}</span></span>'
+            f'<span class="btn ext is-disabled" role="link" aria-disabled="true" tabindex="0">Nexus<span class="tip">{html.escape(tip)}</span></span>'
         )
-        if mod.modrinth_state in {"", "unavailable", "missing"}:
-            status = ""
     license_button, license_dialog = _license(mod, text)
     readme_button, readme_dialog = _readme(mod, lang, text)
     status_html = f'<p class="note">{html.escape(status)}</p>' if status else ""

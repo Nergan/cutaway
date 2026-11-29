@@ -55,9 +55,19 @@ async def test_verify_pow_failure(security_service, security_deps):
 @pytest.mark.asyncio
 async def test_verify_not_banned(security_service, security_deps):
     security_deps["security_repo"].is_banned.return_value = True
+    security_deps["user_repo"].get_by_id.return_value = User("u1", "ed", "pq", None, is_banned=True)
 
     with pytest.raises(BannedError):
-        await security_service.verify_not_banned("192.168.1.1", "fp_123")
+        await security_service.verify_not_banned("192.168.1.1", "fp_123", "u1")
+
+
+@pytest.mark.asyncio
+async def test_address_and_fingerprint_are_not_a_ban(security_service, security_deps):
+    security_deps["security_repo"].is_banned.return_value = True
+
+    await security_service.verify_not_banned("192.168.1.1", "fp_123")
+
+    security_deps["security_repo"].is_banned.assert_not_called()
 
 
 def test_entropy_scoring():

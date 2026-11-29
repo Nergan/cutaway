@@ -25,6 +25,11 @@ def test_the_page_embeds_the_dashboard_and_uses_its_icon():
     assert "Не удалось показать курс" in page.text
     assert "открыть график" not in page.text
     assert 'href="/mikchan"' in page.text
+    assert 'href="https://mikchan.net"' in page.text
+    assert "Pixelify Sans" in page.text
+    assert "donate-widget.js" in page.text
+    assert "#5f6d58" in page.text
+    assert "scrollbar-color: #6f7a68 #141916" in page.text
 
 
 def test_the_rate_page_stays_off_the_home_cards():

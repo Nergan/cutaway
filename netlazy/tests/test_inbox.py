@@ -195,6 +195,20 @@ async def test_sender_can_delete_pending_share(inbox_service, inbox_deps):
 
 
 @pytest.mark.asyncio
+async def test_declined_request_stays_after_both_people_hide_it(inbox_service, inbox_deps):
+    inbox_deps["handshake_repo"].get_by_id.return_value = Handshake(
+        id="h1", sender_id="s1", receiver_id="r1",
+        handshake_type="exchange", status="declined", receiver_deleted=True,
+    )
+
+    await inbox_service.delete_handshake("s1", "h1")
+
+    updated = inbox_deps["handshake_repo"].update.call_args.args[0]
+    assert updated.sender_deleted is True
+    inbox_deps["handshake_repo"].delete.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_sender_can_delete_resolved_exchange(inbox_service, inbox_deps):
     inbox_deps["handshake_repo"].get_by_id.return_value = Handshake(
         id="h1", sender_id="s1", receiver_id="r1",

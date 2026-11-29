@@ -45,29 +45,11 @@ class UserRotateResponse(BaseModel):
 @router.get("")
 async def auth_index():
     return {
-        "footprint_check": "/netlazy/api/auth/footprint-check",
         "register": "POST /netlazy/api/auth/register",
         "anchor": "/netlazy/api/auth/anchor",
         "rotate": "POST /netlazy/api/auth/rotate",
         "account": "DELETE /netlazy/api/auth/account",
     }
-
-
-@router.get("/footprint-check")
-async def check_footprint(request: Request):
-    from netlazy.presentation.dependencies import _get_client_footprint
-    from netlazy.database import db_instance
-    ip, fingerprint = _get_client_footprint(request)
-    
-    query = []
-    if ip: query.append({"known_ips": ip})
-    if fingerprint: query.append({"known_fingerprints": fingerprint})
-    
-    if not query:
-        return {"has_accounts": False}
-        
-    doc = await db_instance.users_collection.find_one({"$or": query})
-    return {"has_accounts": doc is not None}
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED, response_model=UserRegisterResponse, dependencies=[Depends(verify_pow)])

@@ -45,11 +45,15 @@ class SecurityService:
             raise ProofOfWorkError("Invalid Proof of Work solution.")
 
     async def verify_not_banned(self, ip: str, fingerprint: str, user_id: Optional[str] = None) -> None:
-        if await self._security_repo.is_banned(ip, fingerprint, user_id):
-            if user_id:
-                user = await self._user_repo.get_by_id(user_id)
-                if user and not user.is_banned:
-                    return
+        # An address or a browser fingerprint is not a ban. Shared networks
+        # and a forged fingerprint header must not lock anyone out.
+        del ip, fingerprint
+        if not user_id:
+            return
+        user = await self._user_repo.get_by_id(user_id)
+        if user and user.is_banned:
+            raise BannedError("Access denied by security policy.")
+        if await self._security_repo.is_banned("", "", user_id):
             raise BannedError("Access denied by security policy.")
 
     async def cascade_ban_user(self, user_id: str) -> None:

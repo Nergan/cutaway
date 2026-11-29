@@ -74,6 +74,7 @@ def _haystack(mod: ModEntry) -> str:
         mod.version,
         mod.minecraft,
         mod.modrinth_url,
+        mod.nexus_url,
         mod.modrinth_state,
         " ".join(mod.loaders),
         " ".join(jars),

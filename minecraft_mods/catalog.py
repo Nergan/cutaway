@@ -23,7 +23,26 @@ logger = logging.getLogger(__name__)
 
 GITHUB_USER = "Nergan"
 MODRINTH_USER = "nargan"
-SCHEMA = 7
+SCHEMA = 8
+
+# Pages the owner created on Nexus. The card links here instead of Modrinth.
+NEXUS_PAGES = {
+    "cull-less-leaves-for-neoforge-mod": 1552,
+    "formidulus-for-neoforge-mod": 1553,
+    "hamsters-create-compat-mod": 1554,
+    "mods-memory-viewer-mod": 1555,
+    "more-critters-port-mod": 1556,
+    "patchouli-button-rework-mod": 1557,
+    "placed-sticks-mod": 1558,
+    "really-useful-ribbits-mod": 1559,
+    "serene-seasons-better-winter-port-mod": 1560,
+    "serene-seasons-fix-port-mod": 1561,
+    "tamedphantoms-mod": 1562,
+    "tamedphantoms-colors-mod": 1563,
+    "tamedphantoms-scream-mod": 1564,
+    "ui-born-in-configuration-mod": 1565,
+    "create-draft-mod": 1566,
+}
 FRESH_SECONDS = 60 * 60
 STALE_SECONDS = 10 * 60
 MAX_BYTES = 1_000_000
@@ -111,6 +130,7 @@ class ModEntry:
     readme_ru: str = ""
     branch: str = "main"
     releases: list[ReleaseCut] = field(default_factory=list)
+    nexus_url: str = ""
 
 
 @dataclass
@@ -528,6 +548,14 @@ def classify_modrinth(
     return "missing", "", ""
 
 
+def nexus_page_url(repo: str) -> str:
+    """Public Nexus page for a repository, when the owner has created one."""
+    page = NEXUS_PAGES.get((repo or "").lower())
+    if not page:
+        return ""
+    return f"https://www.nexusmods.com/minecraft/mods/{page}"
+
+
 def modrinth_website(homepage: str) -> str:
     """Public Modrinth page from the GitHub About website field, if that field is one."""
     raw = (homepage or "").strip()
@@ -687,6 +715,7 @@ def _build_mod(
         readme_ru=(readme_ru or "").strip(),
         branch=branch,
         releases=releases,
+        nexus_url=nexus_page_url(name),
     )
 
 
@@ -1429,6 +1458,7 @@ def _mod_from_dict(raw: dict[str, Any]) -> ModEntry:
         readme_ru=str(raw.get("readme_ru") or ""),
         branch=str(raw.get("branch") or "main"),
         releases=[_release_from_dict(item) for item in raw.get("releases") or []],
+        nexus_url=str(raw.get("nexus_url") or ""),
     )
 
 

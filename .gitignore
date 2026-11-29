@@ -46,6 +46,7 @@ ios/
 *.ipa
 *.keystore
 *.jks
+netlazy/android/app/netlazy-keystore
 local.properties
 .gradle/
 build/
