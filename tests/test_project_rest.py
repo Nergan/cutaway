@@ -75,6 +75,7 @@ def test_the_hub_serves_that_document_at_the_api_root():
     paths = [getattr(route, "path", "") for route in app.routes]
     assert "/api" in paths
     assert "/api/status" in paths
+    assert "/admin" in paths
 
 
 def test_druid_search_returns_the_same_cards_as_the_page():

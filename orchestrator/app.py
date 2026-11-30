@@ -21,6 +21,7 @@ from pydantic import BaseModel
 
 from shared.limits import RateLimiter, body_size_limit
 
+from .admin_frame import admin_document
 from .config import RuntimeConfig, load_runtime_config
 from .home import home_payload
 from .loader import LoadedProject, call_lifecycle, install_project
@@ -208,6 +209,13 @@ def create_hub_app(config: RuntimeConfig = CONFIG) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     async def home(_: Request) -> FileResponse:
         return FileResponse(ROOT / "index.html")
+
+    @app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
+    async def admin_monitor() -> HTMLResponse:
+        return HTMLResponse(
+            admin_document(),
+            headers={"cache-control": "no-store", "x-content-type-options": "nosniff"},
+        )
 
     @app.post("/api/track", dependencies=[Depends(track_rate), Depends(track_body)])
     async def track_visitor(request: Request, payload: TrackRequest) -> dict[str, int]:
