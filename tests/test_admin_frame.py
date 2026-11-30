@@ -9,6 +9,7 @@ def test_admin_frame_points_each_site_host_at_its_graph_card():
     assert '"nargan.onrender.com":"render"' in page
     assert '"nargan.vercel.app":"vercel"' in page
     assert '"nergan.github.io":"pages"' in page
+    assert '"naragan.gitlab.io":"glpages"' in page
     assert '"nargan.makarka7923.workers.dev":"nargan"' in page
     assert '"nargan.tngl.sh":"tangled"' in page
     assert set(HOSTS) >= {

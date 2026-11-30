@@ -14,6 +14,7 @@ HOSTS = {
     "nargan.onrender.com": "render",
     "nargan.vercel.app": "vercel",
     "nergan.github.io": "pages",
+    "naragan.gitlab.io": "glpages",
     "nargan.makarka7923.workers.dev": "nargan",
     "nargan.tngl.sh": "tangled",
 }
