@@ -44,6 +44,10 @@ NEXUS_PAGES = {
     "create-draft-mod": 1566,
     "curios-api-port-mod": 1567,
     "cosy-on-create-mod": 1568,
+    "pling-mod": 1569,
+    "chatwalk-mod": 1571,
+    "softer-glass-mod": 1572,
+    "season-detail-mod": 1573,
 }
 FRESH_SECONDS = 60 * 60
 STALE_SECONDS = 10 * 60
