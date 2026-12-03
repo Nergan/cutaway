@@ -26,9 +26,11 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from mikchan_map.biomes import biome_labels, filter_biomes, sample_grid
 from mikchan_map.gate import (
+    COOKIE_NAME,
     active_secret,
     clear_gate_cache,
     client_host,
+    gate_cookie_kwargs,
     gate_open,
     issue_cookie,
     normalize_key,
@@ -125,10 +127,31 @@ class MongoStore:
 
         collection = get_client()[DATABASE].access
         doc = await collection.find_one({"_id": "gate"}, {"seal": 1})
-        seal = doc.get("seal") if doc else ""
+        seal = doc.get("seal") if isinstance(doc, dict) else ""
+        if isinstance(seal, str) and len(seal) >= 32:
+            return seal.encode()
+        fresh = secrets.token_hex(32)
+        missing = {
+            "_id": "gate",
+            "$or": [
+                {"seal": {"$exists": False}},
+                {"seal": None},
+                {"seal": ""},
+                {"$expr": {"$lt": [{"$strLenCP": {"$ifNull": ["$seal", ""]}}, 32]}},
+            ],
+        }
+        updated = await collection.update_one(missing, {"$set": {"seal": fresh}})
+        if updated.matched_count == 0:
+            from pymongo.errors import DuplicateKeyError
+
+            try:
+                await collection.insert_one({"_id": "gate", "seal": fresh})
+            except DuplicateKeyError:
+                pass
+        doc = await collection.find_one({"_id": "gate"}, {"seal": 1})
+        seal = doc.get("seal") if isinstance(doc, dict) else ""
         if not isinstance(seal, str) or len(seal) < 32:
-            seal = secrets.token_hex(32)
-            await collection.update_one({"_id": "gate"}, {"$set": {"seal": seal}}, upsert=True)
+            seal = fresh
         return seal.encode()
 
     async def tile_prefix(self) -> str:
@@ -291,21 +314,24 @@ async def map_access(request: Request, body: dict = Body()):
         return JSONResponse({"error": "key"}, status_code=401)
     response = JSONResponse({"ok": True})
     response.set_cookie(
-        "mikchan_map",
+        COOKIE_NAME,
         issue_cookie(key, secret=secret),
         max_age=30 * 24 * 3600,
-        httponly=True,
-        samesite="lax",
-        secure=request.url.scheme == "https",
-        path="/mikchan/map",
+        **gate_cookie_kwargs(request.url.scheme),
     )
     return response
 
 
 @router.post("/api/logout")
-async def map_logout():
+async def map_logout(request: Request):
     response = JSONResponse({"ok": True})
-    response.delete_cookie("mikchan_map", path="/mikchan/map")
+    response.set_cookie(
+        COOKIE_NAME,
+        "",
+        max_age=0,
+        expires=0,
+        **gate_cookie_kwargs(request.url.scheme),
+    )
     return response
 
 

@@ -1070,7 +1070,7 @@
       loadingBar.style.width = "8%";
       let response;
       try {
-        response = await fetch(api("api/map"));
+        response = await fetch(api("api/map"), { credentials: "same-origin" });
         catalog = await response.json();
       } catch (error) {
         catalog = {};

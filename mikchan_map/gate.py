@@ -23,6 +23,10 @@ _cache: dict[str, Any] = {"at": 0.0, "keys": []}
 _fails: dict[str, list[float]] = {}
 
 
+COOKIE_NAME = "mikchan_map"
+COOKIE_PATH = "/mikchan/map"
+
+
 def gate_secret() -> bytes:
     raw = (os.getenv("MAP_GATE_SECRET") or os.getenv("CLOUDINARY_API_SECRET") or "").strip()
     if len(raw) < 16:
@@ -33,20 +37,28 @@ def gate_secret() -> bytes:
     return raw.encode() if len(raw) >= 16 else b""
 
 
-_seal_cache = b""
+def gate_cookie_kwargs(scheme: str) -> dict[str, Any]:
+    """Cookie flags for this request. https can be opened inside another site."""
+    secure = scheme == "https"
+    options: dict[str, Any] = {
+        "path": COOKIE_PATH,
+        "httponly": True,
+        "samesite": "none" if secure else "lax",
+        "secure": secure,
+    }
+    if secure:
+        options["partitioned"] = True
+    return options
 
 
 async def active_secret() -> bytes:
-    global _seal_cache
+    """The signing key. Read from the database each time so every worker agrees."""
     env_secret = gate_secret()
     if env_secret:
         return env_secret
-    if _seal_cache:
-        return _seal_cache
     from mikchan_map.mikchan_map import get_store
 
-    _seal_cache = await get_store().gate_seal()
-    return _seal_cache
+    return await get_store().gate_seal()
 
 
 def normalize_key(value: str) -> str:

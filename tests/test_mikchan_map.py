@@ -299,3 +299,64 @@ def test_map_api_orders_dimensions_and_stores_a_suggestion(monkeypatch):
     assert region["cells"]
     assert filter_markers([{"id": "overworld", "waypoints": [{"name": "дом", "initials": "д", "x": 1, "y": 2, "z": 3, "color": "#fff"}]}], dimension="", query="Д", limit=5)[0]["name"] == "дом"
     assert filter_biomes([{"id": "overworld", "biomes": [{"id": "minecraft:river", "x": 4, "z": 5}]}], dimension="overworld", query="река", limit=5)[0]["ru"] == "Река"
+
+
+def test_workers_reread_the_gate_seal(monkeypatch):
+    import asyncio
+
+    from mikchan_map.gate import active_secret
+
+    monkeypatch.delenv("MAP_GATE_SECRET", raising=False)
+    monkeypatch.delenv("CLOUDINARY_API_SECRET", raising=False)
+    monkeypatch.delenv("CLOUDINARY_URL", raising=False)
+
+    class Store:
+        def __init__(self):
+            self.seal = b"a" * 32
+
+        async def gate_seal(self):
+            return self.seal
+
+    store = Store()
+    monkeypatch.setattr("mikchan_map.mikchan_map.get_store", lambda: store)
+
+    async def scenario():
+        first = await active_secret()
+        store.seal = b"b" * 32
+        return first, await active_secret()
+
+    first, second = asyncio.run(scenario())
+    assert first == b"a" * 32
+    assert second == b"b" * 32
+
+
+def test_https_gate_cookie_is_sent_and_cleared(monkeypatch):
+    import asyncio
+
+    import httpx
+
+    store = _Store()
+    monkeypatch.setattr("mikchan_map.mikchan_map.get_store", lambda: store)
+    monkeypatch.setenv("MAP_GATE_SECRET", "test-gate-secret-value")
+    app = FastAPI()
+    app.include_router(router, prefix="/mikchan/map")
+
+    async def scenario():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="https://map.test") as client:
+            login = await client.post("/mikchan/map/api/access", json={"key": "muda muda"})
+            issued = login.headers["set-cookie"].lower()
+            assert login.status_code == 200
+            assert "samesite=none" in issued
+            assert "secure" in issued
+            assert "partitioned" in issued
+            assert "path=/mikchan/map" in issued
+            assert (await client.get("/mikchan/map/api/map")).status_code == 200
+            cleared = (await client.post("/mikchan/map/api/logout")).headers["set-cookie"].lower()
+            assert "max-age=0" in cleared
+            assert "samesite=none" in cleared
+            assert "secure" in cleared
+            assert "partitioned" in cleared
+            assert (await client.get("/mikchan/map/api/map")).status_code == 401
+
+    asyncio.run(scenario())
