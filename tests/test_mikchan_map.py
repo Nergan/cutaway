@@ -345,14 +345,15 @@ def test_https_gate_cookie_is_sent_and_cleared(monkeypatch):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="https://map.test") as client:
             login = await client.post("/mikchan/map/api/access", json={"key": "muda muda"})
-            issued = login.headers["set-cookie"].lower()
+            issued = "\n".join(login.headers.get_list("set-cookie")).lower()
             assert login.status_code == 200
             assert "samesite=none" in issued
             assert "secure" in issued
             assert "partitioned" in issued
             assert "path=/mikchan/map" in issued
+            assert "samesite=lax" in issued
             assert (await client.get("/mikchan/map/api/map")).status_code == 200
-            cleared = (await client.post("/mikchan/map/api/logout")).headers["set-cookie"].lower()
+            cleared = "\n".join((await client.post("/mikchan/map/api/logout")).headers.get_list("set-cookie")).lower()
             assert "max-age=0" in cleared
             assert "samesite=none" in cleared
             assert "secure" in cleared

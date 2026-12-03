@@ -26,11 +26,10 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from mikchan_map.biomes import biome_labels, filter_biomes, sample_grid
 from mikchan_map.gate import (
-    COOKIE_NAME,
     active_secret,
     clear_gate_cache,
     client_host,
-    gate_cookie_kwargs,
+    write_gate_cookie,
     gate_open,
     issue_cookie,
     normalize_key,
@@ -313,25 +312,14 @@ async def map_access(request: Request, body: dict = Body()):
         note_failure(host)
         return JSONResponse({"error": "key"}, status_code=401)
     response = JSONResponse({"ok": True})
-    response.set_cookie(
-        COOKIE_NAME,
-        issue_cookie(key, secret=secret),
-        max_age=30 * 24 * 3600,
-        **gate_cookie_kwargs(request.url.scheme),
-    )
+    write_gate_cookie(response, request.url.scheme, issue_cookie(key, secret=secret), 30 * 24 * 3600)
     return response
 
 
 @router.post("/api/logout")
 async def map_logout(request: Request):
     response = JSONResponse({"ok": True})
-    response.set_cookie(
-        COOKIE_NAME,
-        "",
-        max_age=0,
-        expires=0,
-        **gate_cookie_kwargs(request.url.scheme),
-    )
+    write_gate_cookie(response, request.url.scheme, "", 0)
     return response
 
 

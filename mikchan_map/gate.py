@@ -51,6 +51,25 @@ def gate_cookie_kwargs(scheme: str) -> dict[str, Any]:
     return options
 
 
+def write_gate_cookie(response: Any, scheme: str, value: str, max_age: int) -> None:
+    """Set the gate cookie and drop copies written with the older flags."""
+    for secure in (False, True):
+        response.set_cookie(
+            COOKIE_NAME,
+            "",
+            max_age=0,
+            expires=0,
+            path=COOKIE_PATH,
+            httponly=True,
+            samesite="lax",
+            secure=secure,
+        )
+    if max_age == 0:
+        response.set_cookie(COOKIE_NAME, "", max_age=0, expires=0, **gate_cookie_kwargs(scheme))
+        return
+    response.set_cookie(COOKIE_NAME, value, max_age=max_age, **gate_cookie_kwargs(scheme))
+
+
 async def active_secret() -> bytes:
     """The signing key. Read from the database each time so every worker agrees."""
     env_secret = gate_secret()
