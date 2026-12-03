@@ -453,7 +453,11 @@ startup_timeout_seconds = 30
 [projects.minecraft_mods.network]
 allowed_hosts = ["api.github.com", "raw.githubusercontent.com", "github.com", "*.githubusercontent.com", "api.modrinth.com"]
 allow_private = false
-requests_per_minute = 80
+# A cold start reads the repository list and, for each public *mod repository,
+# the readme, the Russian readme, the releases and the license. Later refreshes
+# reuse a repository whose GitHub updated_at has not changed. 80 was too low
+# for a cold start: the later cards disappeared.
+requests_per_minute = 200
 
 [projects.mikchan]
 directory = "mikchan"

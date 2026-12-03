@@ -4,6 +4,7 @@ from minecraft_mods.catalog import (
     Catalog,
     ReleaseCut,
     _build_mod,
+    fetch_catalog,
     classify_jars,
     classify_modrinth,
     modrinth_website,
@@ -15,6 +16,7 @@ from minecraft_mods.catalog import (
 from minecraft_mods.render import render_inline, render_page
 from orchestrator.config import load_runtime_config
 
+import json
 from pathlib import Path
 
 
@@ -914,3 +916,247 @@ def test_minecraft_mods_is_registered_on_the_public_prefix():
     assert "api.github.com" in project.network.allowed_hosts
     assert "raw.githubusercontent.com" in project.network.allowed_hosts
     assert "api.modrinth.com" in project.network.allowed_hosts
+    assert project.network.requests_per_minute >= 200
+
+
+def test_refresh_of_many_mod_repositories_stays_inside_the_outbound_budget(monkeypatch):
+    rpm = load_runtime_config(ROOT, profile="hf", isolation="isolated").projects[
+        "minecraft_mods"
+    ].network.requests_per_minute
+    names = [f"sample-{index:02d}-mod" for index in range(36)]
+    calls: list[str] = []
+
+    def fake_get(url, headers, max_bytes=1_000_000):
+        del headers, max_bytes
+        calls.append(url)
+        if len(calls) > rpm:
+            from shared.network import NetworkPolicyError
+
+            raise NetworkPolicyError("Outbound request budget exceeded.")
+        if url.startswith("https://api.github.com/users/Nergan/repos"):
+            payload = [
+                {
+                    "name": name,
+                    "fork": False,
+                    "private": False,
+                    "html_url": f"https://github.com/Nergan/{name}",
+                    "default_branch": "main",
+                    "description": "A sample.",
+                    "license": {"spdx_id": "MIT", "name": "MIT"},
+                }
+                for name in names
+            ]
+            return 200, json.dumps(payload).encode(), {}
+        if url.endswith("/README.md"):
+            return 200, b"# Sample\n\nHello.\n", {}
+        if "/releases" in url:
+            return 200, b"[]", {}
+        if url.endswith("/LICENSE"):
+            return 200, b"MIT\n", {}
+        return 404, b"", {}
+
+    monkeypatch.setattr("minecraft_mods.catalog._http_get", fake_get)
+    catalog = fetch_catalog()
+    assert not catalog.partial
+    assert {mod.repo for mod in catalog.mods} == set(names)
+    assert len(calls) <= rpm
+
+
+def test_outbound_budget_still_keeps_the_repository_card(monkeypatch):
+    def fake_get(url, headers, max_bytes=1_000_000):
+        del headers, max_bytes
+        if url.startswith("https://api.github.com/users/Nergan/repos"):
+            payload = [
+                {
+                    "name": "tamedphantoms-mod",
+                    "fork": False,
+                    "private": False,
+                    "html_url": "https://github.com/Nergan/tamedphantoms-mod",
+                    "default_branch": "main",
+                    "description": "Tamed phantoms.",
+                    "homepage": "https://modrinth.com/mod/tamed-phantoms",
+                    "license": {"spdx_id": "MPL-2.0", "name": "Mozilla Public License 2.0"},
+                }
+            ]
+            return 200, json.dumps(payload).encode(), {}
+        from shared.network import NetworkPolicyError
+
+        raise NetworkPolicyError("Outbound request budget exceeded.")
+
+    monkeypatch.setattr("minecraft_mods.catalog._http_get", fake_get)
+    catalog = fetch_catalog()
+    assert catalog.partial
+    assert len(catalog.mods) == 1
+    mod = catalog.mods[0]
+    assert mod.repo == "tamedphantoms-mod"
+    assert mod.description_en == "Tamed phantoms."
+    assert mod.modrinth_url == "https://modrinth.com/mod/tamed-phantoms"
+    assert mod.license_id == "MPL-2.0"
+    assert mod.release_limited
+    page = render_page(catalog, "en", "name")
+    assert "Tamed phantoms" in page
+    assert "rate-limiting" in page
+
+
+def _listed_repo(name: str, stamp: str) -> dict:
+    return {
+        "name": name,
+        "fork": False,
+        "private": False,
+        "updated_at": stamp,
+        "html_url": f"https://github.com/Nergan/{name}",
+        "default_branch": "main",
+        "description": "Listed.",
+        "license": {"spdx_id": "MIT", "name": "MIT"},
+    }
+
+
+def _saved_mod(name: str, stamp: str) -> ModEntry:
+    return ModEntry(
+        repo=name,
+        name="Saved title",
+        description_en="Saved text.",
+        description_ru="",
+        github_url=f"https://github.com/Nergan/{name}",
+        license_id="MIT",
+        license_name="MIT",
+        license_url="",
+        version="",
+        minecraft="",
+        loaders=[],
+        mod_jars=[],
+        dependency_jars=[],
+        jars_classified=False,
+        has_release=False,
+        modrinth_state="unavailable",
+        modrinth_url="",
+        modrinth_status="",
+        readme_en="# Saved title\n\nSaved text.\n",
+        updated_at=stamp,
+    )
+
+
+def test_unchanged_repository_is_not_read_again(monkeypatch):
+    calls: list[str] = []
+
+    def fake_get(url, headers, max_bytes=1_000_000):
+        del headers, max_bytes
+        calls.append(url)
+        if url.startswith("https://api.github.com/users/Nergan/repos"):
+            return 200, json.dumps([_listed_repo("pling-mod", "2026-01-01T00:00:00Z")]).encode(), {}
+        raise AssertionError(url)
+
+    monkeypatch.setattr("minecraft_mods.catalog._http_get", fake_get)
+    previous = Catalog(mods=[_saved_mod("pling-mod", "2026-01-01T00:00:00Z")])
+    catalog = fetch_catalog(previous)
+    assert len(calls) == 1
+    assert catalog.mods[0].name == "Saved title"
+    assert catalog.mods[0].description_en == "Saved text."
+    assert not catalog.partial
+
+
+def test_a_rate_limited_card_is_read_again(monkeypatch):
+    calls: list[str] = []
+    saved = _saved_mod("pling-mod", "2026-01-01T00:00:00Z")
+    saved.release_limited = True
+
+    def fake_get(url, headers, max_bytes=1_000_000):
+        del headers, max_bytes
+        calls.append(url)
+        if url.startswith("https://api.github.com/users/Nergan/repos"):
+            return 200, json.dumps([_listed_repo("pling-mod", "2026-01-01T00:00:00Z")]).encode(), {}
+        if url.endswith("/README.md"):
+            return 200, b"# Pling\n\nA bell.\n", {}
+        if "/releases" in url:
+            return 200, b"[]", {}
+        if url.endswith("/LICENSE"):
+            return 200, b"MIT\n", {}
+        return 404, b"", {}
+
+    monkeypatch.setattr("minecraft_mods.catalog._http_get", fake_get)
+    catalog = fetch_catalog(Catalog(mods=[saved]))
+    assert any(url.endswith("/pling-mod/main/README.md") for url in calls)
+    assert catalog.mods[0].name == "Pling"
+    assert not catalog.mods[0].release_limited
+
+
+def test_only_the_changed_repository_is_read_again(monkeypatch):
+    calls: list[str] = []
+
+    def fake_get(url, headers, max_bytes=1_000_000):
+        del headers, max_bytes
+        calls.append(url)
+        if url.startswith("https://api.github.com/users/Nergan/repos"):
+            payload = [
+                _listed_repo("pling-mod", "2026-01-01T00:00:00Z"),
+                _listed_repo("softer-glass-mod", "2026-03-01T00:00:00Z"),
+            ]
+            return 200, json.dumps(payload).encode(), {}
+        if url.endswith("/README.md"):
+            return 200, b"# Softer Glass\n\nQuieter glass.\n", {}
+        if "/releases" in url:
+            return 200, b"[]", {}
+        if url.endswith("/LICENSE"):
+            return 200, b"MIT\n", {}
+        return 404, b"", {}
+
+    monkeypatch.setattr("minecraft_mods.catalog._http_get", fake_get)
+    previous = Catalog(
+        mods=[
+            _saved_mod("pling-mod", "2026-01-01T00:00:00Z"),
+            _saved_mod("softer-glass-mod", "2026-02-01T00:00:00Z"),
+        ]
+    )
+    catalog = fetch_catalog(previous)
+    assert not any("pling-mod" in url for url in calls)
+    assert any(url.endswith("/softer-glass-mod/main/README.md") for url in calls)
+    by_repo = {mod.repo: mod for mod in catalog.mods}
+    assert by_repo["pling-mod"].name == "Saved title"
+    assert by_repo["softer-glass-mod"].name == "Softer Glass"
+    assert by_repo["softer-glass-mod"].updated_at == "2026-03-01T00:00:00Z"
+
+
+def test_a_failed_refresh_keeps_the_previous_card(monkeypatch):
+    def fake_get(url, headers, max_bytes=1_000_000):
+        del headers, max_bytes
+        if url.startswith("https://api.github.com/users/Nergan/repos"):
+            return 200, json.dumps([_listed_repo("pling-mod", "2026-04-01T00:00:00Z")]).encode(), {}
+        from shared.network import NetworkPolicyError
+
+        raise NetworkPolicyError("Outbound request budget exceeded.")
+
+    monkeypatch.setattr("minecraft_mods.catalog._http_get", fake_get)
+    previous = Catalog(mods=[_saved_mod("pling-mod", "2026-01-01T00:00:00Z")])
+    catalog = fetch_catalog(previous)
+    assert catalog.partial
+    assert catalog.mods[0].name == "Saved title"
+    assert catalog.mods[0].description_en == "Saved text."
+    assert not catalog.mods[0].release_limited
+
+
+def test_expired_cache_reuses_unchanged_mods(monkeypatch):
+    import minecraft_mods.catalog as catalog_module
+
+    saved = _saved_mod("pling-mod", "2026-01-01T00:00:00Z")
+    monkeypatch.setattr(catalog_module, "_memory", None)
+    monkeypatch.setattr(catalog_module, "_memory_until", 0.0)
+    monkeypatch.setattr(
+        catalog_module,
+        "_read_cache",
+        lambda strict_schema=True: Catalog(mods=[saved], expires_at=0),
+    )
+    monkeypatch.setattr(catalog_module, "_write_cache", lambda fresh: None)
+    calls: list[str] = []
+
+    def fake_get(url, headers, max_bytes=1_000_000):
+        del headers, max_bytes
+        calls.append(url)
+        if url.startswith("https://api.github.com/users/Nergan/repos"):
+            return 200, json.dumps([_listed_repo("pling-mod", "2026-01-01T00:00:00Z")]).encode(), {}
+        raise AssertionError(url)
+
+    monkeypatch.setattr(catalog_module, "_http_get", fake_get)
+    fresh = catalog_module.get_catalog()
+    assert len(calls) == 1
+    assert fresh.mods[0].name == "Saved title"
+    assert fresh.mods[0].readme_en.startswith("# Saved title")

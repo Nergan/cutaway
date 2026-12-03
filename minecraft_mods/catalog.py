@@ -19,6 +19,8 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+from shared.network import NetworkPolicyError
+
 logger = logging.getLogger(__name__)
 
 GITHUB_USER = "Nergan"
@@ -137,6 +139,7 @@ class ModEntry:
     branch: str = "main"
     releases: list[ReleaseCut] = field(default_factory=list)
     nexus_url: str = ""
+    updated_at: str = ""
 
 
 @dataclass
@@ -614,7 +617,7 @@ def get_catalog() -> Catalog:
             if _memory is not None and time.time() < _memory_until:
                 return _memory
         try:
-            fresh = fetch_catalog()
+            fresh = fetch_catalog(cached)
         except Exception:
             logger.exception("minecraft mods catalog refresh failed")
             stale = cached or _read_cache(strict_schema=False)
@@ -631,22 +634,38 @@ def get_catalog() -> Catalog:
         return fresh
 
 
-def fetch_catalog() -> Catalog:
+def fetch_catalog(previous: Catalog | None = None) -> Catalog:
+    """Rebuild the catalog. A repository whose GitHub ``updated_at`` is unchanged is reused."""
     repos = _list_mod_repos()
+    kept = _previous_mods(previous)
     partial = False
     mods: list[ModEntry] = []
-    workers = min(4, max(1, len(repos)))
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {
-            pool.submit(_build_mod, repo, {}, False, ""): repo for repo in repos
-        }
-        for future in as_completed(futures):
-            repo = futures[future]
-            try:
-                mods.append(future.result())
-            except Exception:
-                logger.exception("failed to read mod repository %s", repo.get("name"))
-                partial = True
+    pending: list[dict[str, Any]] = []
+    for repo in repos:
+        reusable = _reusable_mod(kept, repo)
+        if reusable is not None:
+            reusable.nexus_url = nexus_page_url(str(repo.get("name") or ""))
+            mods.append(reusable)
+        else:
+            pending.append(repo)
+    if pending:
+        workers = min(4, len(pending))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(_build_mod, repo, {}, False, ""): repo for repo in pending}
+            for future in as_completed(futures):
+                repo = futures[future]
+                try:
+                    mods.append(future.result())
+                except NetworkPolicyError:
+                    logger.warning("outbound budget stopped the read of %s", repo.get("name"))
+                    mods.append(_kept_or_listed(kept, repo))
+                    partial = True
+                except Exception:
+                    logger.exception("failed to read mod repository %s", repo.get("name"))
+                    fallback = _complete_mod(kept, repo)
+                    if fallback is not None:
+                        mods.append(fallback)
+                    partial = True
     mods.sort(key=lambda item: item.name.casefold())
     now = time.time()
     ttl = STALE_SECONDS if partial else FRESH_SECONDS
@@ -656,6 +675,70 @@ def fetch_catalog() -> Catalog:
         expires_at=now + ttl,
         partial=partial,
         modrinth_authenticated=False,
+    )
+
+
+def _previous_mods(previous: Catalog | None) -> dict[str, ModEntry]:
+    if previous is None:
+        return {}
+    return {mod.repo: mod for mod in previous.mods if mod.repo}
+
+
+def _reusable_mod(kept: dict[str, ModEntry], repo: dict[str, Any]) -> ModEntry | None:
+    """The saved card, when GitHub has not touched the repository since that read."""
+    stamp = str(repo.get("updated_at") or "")
+    mod = _complete_mod(kept, repo)
+    if mod is None or not stamp or mod.updated_at != stamp:
+        return None
+    return mod
+
+
+def _complete_mod(kept: dict[str, ModEntry], repo: dict[str, Any]) -> ModEntry | None:
+    mod = kept.get(str(repo.get("name") or ""))
+    if mod is None or mod.release_limited:
+        return None
+    return mod
+
+
+def _kept_or_listed(kept: dict[str, ModEntry], repo: dict[str, Any]) -> ModEntry:
+    return _complete_mod(kept, repo) or _listed_mod(repo)
+
+
+def _listed_mod(repo: dict[str, Any]) -> ModEntry:
+    """Card for a repository the outbound budget stopped before its files were read."""
+    name = str(repo.get("name") or "")
+    html_url = str(repo.get("html_url") or f"https://github.com/{GITHUB_USER}/{name}")
+    branch = str(repo.get("default_branch") or "main")
+    license_info = repo.get("license") or {}
+    description = str(repo.get("description") or "")
+    website = modrinth_website(str(repo.get("homepage") or ""))
+    if website:
+        state, modrinth_url, status = "linked", website, ""
+    else:
+        state, modrinth_url, status = "unavailable", "", ""
+    return ModEntry(
+        repo=name,
+        name=_fallback_name(name),
+        description_en=description,
+        description_ru=description,
+        github_url=html_url,
+        license_id=str(license_info.get("spdx_id") or ""),
+        license_name=str(license_info.get("name") or ""),
+        license_url=f"{html_url}/blob/{branch}/LICENSE",
+        version="",
+        minecraft="",
+        loaders=[],
+        mod_jars=[],
+        dependency_jars=[],
+        jars_classified=False,
+        has_release=False,
+        modrinth_state=state,
+        modrinth_url=modrinth_url,
+        modrinth_status=status,
+        release_limited=True,
+        branch=branch,
+        nexus_url=nexus_page_url(name),
+        updated_at=str(repo.get("updated_at") or ""),
     )
 
 
@@ -722,6 +805,7 @@ def _build_mod(
         branch=branch,
         releases=releases,
         nexus_url=nexus_page_url(name),
+        updated_at=str(repo.get("updated_at") or ""),
     )
 
 
@@ -1465,6 +1549,7 @@ def _mod_from_dict(raw: dict[str, Any]) -> ModEntry:
         branch=str(raw.get("branch") or "main"),
         releases=[_release_from_dict(item) for item in raw.get("releases") or []],
         nexus_url=str(raw.get("nexus_url") or ""),
+        updated_at=str(raw.get("updated_at") or ""),
     )
 
 
