@@ -16,7 +16,6 @@ from typing import Any
 
 from fastapi import HTTPException, Request
 
-_COOKIE = "mikchan_map"
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 _SIG = re.compile(r"^[0-9a-f]{64}$")
 _cache: dict[str, Any] = {"at": 0.0, "keys": []}
@@ -24,7 +23,9 @@ _fails: dict[str, list[float]] = {}
 
 
 COOKIE_NAME = "mikchan_map"
+FRAME_COOKIE = "mikchan_map_frame"
 COOKIE_PATH = "/mikchan/map"
+COOKIE_NAMES = (COOKIE_NAME, FRAME_COOKIE)
 
 
 def gate_secret() -> bytes:
@@ -37,37 +38,35 @@ def gate_secret() -> bytes:
     return raw.encode() if len(raw) >= 16 else b""
 
 
-def gate_cookie_kwargs(scheme: str) -> dict[str, Any]:
-    """Cookie flags for this request. https can be opened inside another site."""
+def gate_cookie_kwargs(scheme: str, *, framed: bool = False) -> dict[str, Any] | None:
+    """First-party pages get Lax. A page inside another site gets a partitioned cookie."""
     secure = scheme == "https"
-    options: dict[str, Any] = {
+    if framed and not secure:
+        return None
+    return {
         "path": COOKIE_PATH,
         "httponly": True,
-        "samesite": "none" if secure else "lax",
-        "secure": secure,
+        "samesite": "none" if framed else "lax",
+        "secure": True if framed else secure,
+        **({"partitioned": True} if framed else {}),
     }
-    if secure:
-        options["partitioned"] = True
-    return options
 
 
 def write_gate_cookie(response: Any, scheme: str, value: str, max_age: int) -> None:
-    """Set the gate cookie and drop copies written with the older flags."""
-    for secure in (False, True):
-        response.set_cookie(
-            COOKIE_NAME,
-            "",
-            max_age=0,
-            expires=0,
-            path=COOKIE_PATH,
-            httponly=True,
-            samesite="lax",
-            secure=secure,
-        )
+    """Set or clear both session cookies. A login does not also expire them."""
     if max_age == 0:
-        response.set_cookie(COOKIE_NAME, "", max_age=0, expires=0, **gate_cookie_kwargs(scheme))
+        for name in COOKIE_NAMES:
+            for framed in (False, True):
+                for variant in ("http", "https"):
+                    options = gate_cookie_kwargs(variant, framed=framed)
+                    if options is None:
+                        continue
+                    response.set_cookie(name, "", max_age=0, expires=0, **options)
         return
-    response.set_cookie(COOKIE_NAME, value, max_age=max_age, **gate_cookie_kwargs(scheme))
+    response.set_cookie(COOKIE_NAME, value, max_age=max_age, **gate_cookie_kwargs(scheme, framed=False))
+    framed = gate_cookie_kwargs(scheme, framed=True)
+    if framed is not None:
+        response.set_cookie(FRAME_COOKIE, value, max_age=max_age, **framed)
 
 
 async def active_secret() -> bytes:
@@ -151,16 +150,27 @@ async def current_keys() -> list[str]:
     return list(keys)
 
 
+def presented_tokens(request: Request) -> list[str]:
+    tokens = []
+    for name in COOKIE_NAMES:
+        token = request.cookies.get(name, "")
+        if token and token not in tokens:
+            tokens.append(token)
+    return tokens
+
+
 async def gate_open(request: Request) -> bool:
     secret = await active_secret()
     if not secret:
         return False
-    digest = cookie_hash(request.cookies.get(_COOKIE, ""), secret=secret)
-    if not digest:
-        return False
-    for key in await current_keys():
-        if hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(), digest):
-            return True
+    keys = await current_keys()
+    for token in presented_tokens(request):
+        digest = cookie_hash(token, secret=secret)
+        if not digest:
+            continue
+        for key in keys:
+            if hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(), digest):
+                return True
     return False
 
 

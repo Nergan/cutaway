@@ -264,7 +264,7 @@ def test_map_api_orders_dimensions_and_stores_a_suggestion(monkeypatch):
     assert "res.cloudinary.com" not in page.text
     assert "api/tiles/" in page.text
     assert "Координаты скопированы" in page.text
-    assert "api/logout" in page.text
+    assert "api/session" in page.text
     assert "const parts = [String(marker.x)]" in page.text
     assert client.get("/mikchan/map/api/map").status_code == 401
     client.cookies.set("mikchan_map", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.9999999999.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", path="/mikchan/map")
@@ -352,6 +352,8 @@ def test_https_gate_cookie_is_sent_and_cleared(monkeypatch):
             assert "partitioned" in issued
             assert "path=/mikchan/map" in issued
             assert "samesite=lax" in issued
+            assert "mikchan_map_frame" in issued
+            assert "max-age=0" not in issued
             assert (await client.get("/mikchan/map/api/map")).status_code == 200
             cleared = "\n".join((await client.post("/mikchan/map/api/logout")).headers.get_list("set-cookie")).lower()
             assert "max-age=0" in cleared

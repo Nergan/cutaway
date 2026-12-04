@@ -1080,6 +1080,10 @@
         started = false;
         document.body.classList.add("locked");
         document.getElementById("gate").hidden = false;
+        document.getElementById("gate-error").textContent = text(
+          "The key was accepted, but this browser did not keep the session.",
+          "Ключ принят, но браузер не сохранил сессию."
+        );
         loading.hidden = true;
         return;
       }
@@ -1135,14 +1139,12 @@
     }
 
     let started = false;
-    const loggedOut = fetch(api("api/logout"), { method: "POST", credentials: "same-origin" }).catch(() => null);
 
     document.getElementById("gate").addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
       const input = document.getElementById("key");
       const error = document.getElementById("gate-error");
-      await loggedOut;
       const response = await fetch(api("api/access"), {
         method: "POST",
         credentials: "same-origin",
@@ -1160,6 +1162,15 @@
       form.hidden = true;
       boot();
     });
+
+    fetch(api("api/session"), { credentials: "same-origin" }).then((response) => {
+      return response.ok ? response.json() : null;
+    }).then((data) => {
+      if (!data || !data.ok) return;
+      document.body.classList.remove("locked");
+      document.getElementById("gate").hidden = true;
+      boot();
+    }).catch(() => {});
 
     document.fonts.ready.then(() => {
       pinImages.clear();

@@ -278,9 +278,7 @@ async def map_session(request: Request):
         return JSONResponse({"ok": False}, status_code=503)
     if not secret:
         return JSONResponse({"ok": False}, status_code=503)
-    if not await gate_open(request):
-        return JSONResponse({"ok": False}, status_code=401)
-    return {"ok": True}
+    return {"ok": await gate_open(request)}
 
 
 @router.post("/api/access")
