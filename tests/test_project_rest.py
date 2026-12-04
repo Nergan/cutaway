@@ -55,6 +55,7 @@ def test_home_document_names_the_projects_and_the_contacts():
     mitedj = next(project for project in payload["projects"] if project["id"] == "mitedj")
     assert mitedj["href"] == "https://mitedj.onrender.com"
     assert mitedj["pinned"] is True
+    assert mitedj["title"] == {"en": "mitedj", "ru": "mitedj"}
     hidden = home_payload(9, only=frozenset())
     assert [project["id"] for project in hidden["projects"]] == ["mitedj"]
 
