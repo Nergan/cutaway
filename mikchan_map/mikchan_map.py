@@ -266,7 +266,7 @@ def _public_dimension(row: dict) -> dict:
 
 @router.get("/", response_class=FileResponse)
 async def map_page():
-    return FileResponse(BASE_DIR / "map.html")
+    return FileResponse(BASE_DIR / "map.html", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/session")
@@ -309,8 +309,9 @@ async def map_access(request: Request, body: dict = Body()):
     if key not in keys:
         note_failure(host)
         return JSONResponse({"error": "key"}, status_code=401)
-    response = JSONResponse({"ok": True})
-    write_gate_cookie(response, request.url.scheme, issue_cookie(key, secret=secret), 30 * 24 * 3600)
+    token = issue_cookie(key, secret=secret)
+    response = JSONResponse({"ok": True, "session": token})
+    write_gate_cookie(response, request.url.scheme, token, 30 * 24 * 3600)
     return response
 
 

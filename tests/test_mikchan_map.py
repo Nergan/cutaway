@@ -265,6 +265,8 @@ def test_map_api_orders_dimensions_and_stores_a_suggestion(monkeypatch):
     assert "api/tiles/" in page.text
     assert "Координаты скопированы" in page.text
     assert "api/session" in page.text
+    assert "mikchan-map-session" in page.text
+    assert 'searchParams.set("gate"' in page.text
     assert "const parts = [String(marker.x)]" in page.text
     assert client.get("/mikchan/map/api/map").status_code == 401
     client.cookies.set("mikchan_map", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.9999999999.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", path="/mikchan/map")
@@ -363,3 +365,19 @@ def test_https_gate_cookie_is_sent_and_cleared(monkeypatch):
             assert (await client.get("/mikchan/map/api/map")).status_code == 401
 
     asyncio.run(scenario())
+
+
+def test_mirror_repeats_the_gate_token_without_a_cookie(monkeypatch):
+    store = _Store()
+    monkeypatch.setattr("mikchan_map.mikchan_map.get_store", lambda: store)
+    monkeypatch.setenv("MAP_GATE_SECRET", "test-gate-secret-value")
+    app = FastAPI()
+    app.include_router(router, prefix="/mikchan/map")
+    client = TestClient(app)
+    login = client.post("/mikchan/map/api/access", json={"key": "muda muda"})
+    token = login.json()["session"]
+    assert login.status_code == 200
+    bare = TestClient(app)
+    assert bare.get("/mikchan/map/api/map", params={"gate": token}).status_code == 200
+    assert bare.get("/mikchan/map/api/map", params={"gate": "nope"}).status_code == 401
+    assert bare.get("/mikchan/map/api/map").status_code == 401

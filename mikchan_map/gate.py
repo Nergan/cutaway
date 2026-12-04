@@ -2,7 +2,8 @@
 
 The browser never receives the key list. A valid key becomes an HttpOnly
 cookie that stores only a hash, and every request checks that hash against
-the keys currently stored in MongoDB.
+the keys currently stored in MongoDB. A mirror that cannot store that cookie
+gets the same token back and repeats it as the ``gate`` query.
 """
 
 from __future__ import annotations
@@ -156,6 +157,10 @@ def presented_tokens(request: Request) -> list[str]:
         token = request.cookies.get(name, "")
         if token and token not in tokens:
             tokens.append(token)
+    # A service-worker mirror cannot keep Set-Cookie, so the page repeats the token.
+    relayed = request.query_params.get("gate", "")
+    if relayed and len(relayed) <= 200 and relayed not in tokens:
+        tokens.append(relayed)
     return tokens
 
 
