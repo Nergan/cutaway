@@ -38,21 +38,25 @@ def test_home_document_names_the_projects_and_the_contacts():
     assert "пет-проектов" in payload["welcome"]["ru"]
     ids = [project["id"] for project in payload["projects"]]
     remote = "yellow" + "_mirror"
-    assert ids[:9] == [
+    assert ids[:10] == [
         "netlazy",
         "formular",
         "toadcode",
         "markbin",
         "minecraft_mods",
+        "mitedj",
         "dnd",
         "ascii_city",
         "kanban",
         "soon",
     ]
-    assert ids[9:] == ["evenfest", "snake", remote]
+    assert ids[10:] == ["evenfest", "snake", remote]
     assert "age" not in ids
+    mitedj = next(project for project in payload["projects"] if project["id"] == "mitedj")
+    assert mitedj["href"] == "https://mitedj.onrender.com"
+    assert mitedj["pinned"] is True
     hidden = home_payload(9, only=frozenset())
-    assert hidden["projects"] == []
+    assert [project["id"] for project in hidden["projects"]] == ["mitedj"]
 
 
 def test_the_public_profile_leaves_a_stopped_project_off_the_landing():
@@ -67,6 +71,8 @@ def test_the_public_profile_leaves_a_stopped_project_off_the_landing():
     assert "yellow" + "_mirror" not in ids
     assert "dnd" in ids
     assert "formular" in ids
+    assert ids[ids.index("minecraft_mods") + 1] == "mitedj"
+    assert ids[ids.index("mitedj") + 1] == "dnd"
 
 
 def test_the_hub_serves_that_document_at_the_api_root():

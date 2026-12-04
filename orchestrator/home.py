@@ -45,6 +45,7 @@ def _project(
     *,
     cover: bool = False,
     learn_more: str = "",
+    pinned: bool = False,
 ) -> dict:
     project = {
         "id": plugin,
@@ -59,6 +60,8 @@ def _project(
     }
     if learn_more:
         project["learn_more"] = learn_more
+    if pinned:
+        project["pinned"] = True
     return project
 
 
@@ -119,6 +122,18 @@ PROJECTS = (
         "game",
         "игры",
         cover=True,
+    ),
+    _project(
+        "mitedj",
+        "https://mitedj.onrender.com",
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231c1612'/%3E%3Cellipse cx='16' cy='18' rx='7' ry='5' fill='%23e8a05a'/%3E%3Ccircle cx='13.2' cy='16.6' r='1.1' fill='%231c1612'/%3E%3Ccircle cx='18.8' cy='16.6' r='1.1' fill='%231c1612'/%3E%3Cpath d='M10 15.5L5 11M9.5 18.5H3.5M10 21.5L5 26M22 15.5L27 11M22.5 18.5H28.5M22 21.5L27 26' fill='none' stroke='%23e8a05a' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E",
+        "MiteDJ",
+        "MiteDJ",
+        "a shared YouTube queue",
+        "общая очередь YouTube",
+        "stream",
+        "стрим",
+        pinned=True,
     ),
     _project(
         "dnd",
@@ -207,6 +222,8 @@ def home_payload(visitors: int, *, only: frozenset[str] | None = None) -> dict:
         },
         "visitors": visitors,
         "projects": [
-            project for project in PROJECTS if only is None or project["id"] in only
+            project
+            for project in PROJECTS
+            if only is None or project.get("pinned") or project["id"] in only
         ],
     }
