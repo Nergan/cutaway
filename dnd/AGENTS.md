@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/tree/cutaway/dnd/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/dnd/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # D&D — инструкции для AI-агентов
 
 D&D — два инструмента в браузере: бестиарий для дикой формы друида и просмотр листа персонажа из файла актёра. Хаб отдаёт их на `/dnd`.
@@ -13,10 +13,10 @@ D&D — два инструмента в браузере: бестиарий д
 
 ## Опыт
 
-Новые уроки — `agent-rules/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/skills/craft-anything/SKILL.md`.
+См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
 
 Бестиарий и просмотр листа читают данные, которые открыл посетитель. Чужой файл актёра в Craft Anything не отправлять. Чистая комната уместна, только если владелец просит сверить видимый экран образца, который можно смотреть. Оба инструмента остаются на `/dnd`.

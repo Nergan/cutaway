@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/tree/cutaway/toadcode/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/toadcode/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Toadcode — инструкции для AI-агентов
 
 Toadcode — браузерное рабочее место для небольшого текстового проекта. Хаб отдаёт его на `/toadcode`. Дерево файлов публикуется в MongoDB, страница `/toadcode/{id}` только для чтения.
@@ -14,10 +14,10 @@ Toadcode — браузерное рабочее место для неболь�
 
 ## Опыт
 
-Новые уроки — `agent-rules/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/skills/craft-anything/SKILL.md`.
+См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
 
 Дерево файлов уже в Mongo, лимиты 2000 файлов и 8 МиБ. Импорт архива не превращать в загрузчик произвольных адресов и не направлять инструмент на чужие репозитории, чтобы наполнить рабочее место. Чистая комната уместна, только если владелец просит сверить видимый редактор, который можно смотреть.
