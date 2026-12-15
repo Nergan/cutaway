@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/evenfest/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/evenfest/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Evenfest — инструкции для AI-агентов
 
 Evenfest — сайт сообщества на FastAPI и серверных шаблонах. Хаб отдаёт его на `/evenfest`. Тексты страниц лежат в MongoDB.
@@ -13,10 +13,10 @@ Evenfest — сайт сообщества на FastAPI и серверных ш
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 Тексты страниц лежат в Mongo. Чужой сайт фестиваля не пересобирать и его формулировки не копировать. Чистая комната уместна, только если владелец просит сверить видимую раскладку, которую можно смотреть. Маршрут `/evenfest` не менять из-за сверки.

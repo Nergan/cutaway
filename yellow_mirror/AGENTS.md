@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/yellow_mirror/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/yellow_mirror/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Yellow Mirror — инструкции для AI-агентов
 
 Yellow Mirror в публичный Space не входит. На профиле `hf` проект выключен.
@@ -13,10 +13,10 @@ Yellow Mirror в публичный Space не входит. На профиле
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 На профиле `hf` проект выключен. Инструмент его не включает и не собирает вместо него соседний проект. Чистая комната уместна, только если владелец отдельно просит сверить видимый образец и при этом не просит публиковать Yellow Mirror.

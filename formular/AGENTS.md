@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/formular/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/formular/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Formular — инструкции для AI-агентов
 
 Formular — конвертер файлов внутри экосистемы cutaway: монорепозиторий, который целиком публикуется в один Hugging Face Docker Space вместе с десятком других проектов. Запланирована концептуальная переработка formular в any-to-any конвертер с общим рабочим пространством файлов, фоновыми задачами, API и AI-операциями.
@@ -29,12 +29,12 @@ Formular — конвертер файлов внутри экосистемы c
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 Перед правкой публикации Space прочитай скилл [huggingface-spaces](https://github.com/huggingface/skills/blob/main/skills/huggingface-spaces/SKILL.md). Он не разрешает менять железо, паузу, SDK и не разрешает платный inference: AI остаётся на CPU Space и в браузере.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 Конвертер — этот код и `docs/02-constraints.md`. Чужие загруженные файлы в Craft Anything не отправлять: Deep прочитал бы их байты. Чистая комната уместна, только если владелец просит сверить видимый экран образца, который можно смотреть, и затем править этот интерфейс. Headless-браузер не добавлять. Модели и озвучка остаются на своих правилах лицензий.

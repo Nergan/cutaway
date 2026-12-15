@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/ascii_city/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/ascii_city/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # ASCII City — инструкции для AI-агентов
 
 ASCII City — общий город от первого лица, нарисованный символами. Хаб отдаёт его на `/ascii-city`. Позиции людей принадлежат серверу. Клиент предсказывает шаг и рисует вид.
@@ -14,10 +14,10 @@ ASCII City — общий город от первого лица, нарисо�
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 Совпадение прохода лучей проверяют wasm и TypeScript и тест паритета, не визуальная сверка с другим движком. Чужой рейкастер не подменяет `ascii_city/wasm`. Чистая комната уместна, только если владелец просит сверить видимый кадр образца, который можно смотреть. Python-сервер мира из-за этого не переписывать.

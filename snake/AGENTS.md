@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/snake/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/snake/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Snake — инструкции для AI-агентов
 
 Snake — неоновая змейка в браузере. Хаб отдаёт её на `/snake` и раздаёт статику. Игровая логика на клиенте.
@@ -12,10 +12,10 @@ Snake — неоновая змейка в браузере. Хаб отдаёт
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 Это наша змейка на `/snake`. Учебный пример Craft Anything тоже змейка: не подменяй игру сгенерированной копией. Логика остаётся в статике этого проекта. Чистая комната уместна, только если владелец просит сверить видимую партию игры, которую можно смотреть.

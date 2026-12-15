@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/markbin/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/markbin/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Markbin — инструкции для AI-агентов
 
 Markbin — публикация Markdown. Хаб отдаёт его на `/markbin`. Черновик живёт в браузере, опубликованный текст — в MongoDB.
@@ -13,10 +13,10 @@ Markbin — публикация Markdown. Хаб отдаёт его на `/mar
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 Черновик в браузере, опубликованный текст в Mongo. Чужой сайт не публиковать сюда через осмотр. Чистая комната уместна, только если владелец просит сверить видимую вёрстку чтения, которую можно смотреть. HTML посетителя по-прежнему не отдавать inline.

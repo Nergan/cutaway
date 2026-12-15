@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/kanban/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/kanban/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Kanban — инструкции для AI-агентов
 
 Kanban — доска в одном статическом приложении. Хаб отдаёт её на `/kanban`. Состояние лежит в `localStorage` браузера, серверной базы у доски нет.
@@ -12,10 +12,10 @@ Kanban — доска в одном статическом приложении.
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 Состояние доски — `localStorage`, серверной базы нет. Чужую доску и её данные через Deep не вскрывать. Чистая комната уместна, только если владелец просит сверить видимые колонки образца, который можно смотреть. Сервер для доски из-за этого не заводить.

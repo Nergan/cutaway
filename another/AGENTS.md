@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/another/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/another/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Another — инструкции для AI-агентов
 
 Каталог `another/` хаб не запускает и не публикует. В профиле он выключен, для CI остаётся в репозитории.
@@ -13,10 +13,10 @@
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 Каталог `another/` хаб не запускает. Инструмент не включает `deploy` и не публикует этот каталог. Сборка новой программы сюда не кладётся: для CI каталог остаётся как есть.

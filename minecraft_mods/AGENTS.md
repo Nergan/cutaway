@@ -1,4 +1,4 @@
-<!-- Копия. Источник: agent-rules/profiles/nergan/tree/cutaway/minecraft_mods/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
+<!-- Копия. Источник: agent-profile/tree/cutaway/minecraft_mods/AGENTS.md. Правь источник, затем запусти `ws sync`. -->
 # Minecraft mods — инструкции для AI-агентов
 
 Страница списка модов. Хаб отдаёт её на `/mods`. Карточки собираются из репозиториев GitHub, чьи имена кончаются на `mod`, и из страниц Modrinth.
@@ -15,12 +15,12 @@
 
 ## Опыт
 
-Новые уроки — `agent-rules/profiles/nergan/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
+Новые уроки — `agent-profile/lessons/inbox/`; постоянные AGENTS свободно не переписывай.
 
 Перед запросами к Modrinth прочитай скилл `modrinth-api` из https://github.com/SirEdvin/minecraft-modding-skills. Токен в репозиторий не писать.
 
 ## Craft Anything
 
-См. `agent-rules/profiles/nergan/skills/craft-anything/SKILL.md`.
+См. `agent-profile/skills/craft-anything/SKILL.md`.
 
 Карточки собирает список репозиториев GitHub и страницы Modrinth, не осмотр jar. Мод вручную на страницу не вписывать и из отчёта инструмента не добавлять. Изучение jar относится к репозиторию этого мода, после поиска готового порта. Токены Modrinth и GitHub в отчёт инструмента не попадают.
