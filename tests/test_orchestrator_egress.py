@@ -33,6 +33,15 @@ async def _exercise_proxy() -> None:
         writer.close()
 
         reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        writer.write(
+            b"GET http://127.0.0.1:8080/again HTTP/1.1\r\nHost: 127.0.0.1:8080\r\n\r\n"
+        )
+        await writer.drain()
+        again = await asyncio.wait_for(reader.read(), timeout=5)
+        assert b"hello" in again
+        writer.close()
+
+        reader, writer = await asyncio.open_connection("127.0.0.1", port)
         writer.write(b"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n\r\n")
         await writer.drain()
         denied = await asyncio.wait_for(reader.read(), timeout=5)

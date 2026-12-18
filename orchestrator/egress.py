@@ -12,7 +12,7 @@ import time
 from collections import deque
 from urllib.parse import urlsplit
 
-from shared.network import NetworkPolicyError, preferred_outbound_ip, validate_outbound_url
+from shared.network import NetworkPolicyError, outbound_targets, validate_outbound_url
 
 
 class AllowlistProxy:
@@ -29,6 +29,7 @@ class AllowlistProxy:
         self.url = ""
         self._server: asyncio.AbstractServer | None = None
         self._times: deque[float] = deque()
+        self._targets: dict[tuple[str, int], list[str]] = {}
 
     async def start(self) -> None:
         self._server = await asyncio.start_server(self._handle, "127.0.0.1", 0)
@@ -44,23 +45,41 @@ class AllowlistProxy:
         server.close()
         await server.wait_closed()
 
-    def _admit(self, host: str, port: int) -> str:
-        if self.requests_per_minute > 0:
-            now = time.monotonic()
-            while self._times and self._times[0] < now - 60:
-                self._times.popleft()
-            if len(self._times) >= self.requests_per_minute:
-                raise NetworkPolicyError("Outbound request budget exceeded.")
-            self._times.append(now)
+    def _charge(self) -> None:
+        if self.requests_per_minute <= 0:
+            return
+        now = time.monotonic()
+        while self._times and self._times[0] < now - 60:
+            self._times.popleft()
+        if len(self._times) >= self.requests_per_minute:
+            raise NetworkPolicyError("Outbound request budget exceeded.")
+        self._times.append(now)
+
+    def _targets_for(self, host: str, port: int) -> list[str]:
         scheme = "https" if port == 443 else "http"
         validate_outbound_url(
             f"{scheme}://{host}:{port}/",
             allowed_hosts=self.allowed_hosts,
             allow_private=self.allow_private,
+            resolve_dns=False,
+            charge_rate=False,
         )
-        if self.allow_private:
-            return host
-        return preferred_outbound_ip(host, port, allow_private=False)
+        return outbound_targets(host, port, allow_private=self.allow_private)
+
+    async def _open(self, host: str, port: int):
+        key = (host.lower().rstrip("."), port)
+        targets = self._targets.get(key)
+        if not targets:
+            targets = await asyncio.to_thread(self._targets_for, host, port)
+            self._targets[key] = targets
+        error: Exception | None = None
+        for destination in targets:
+            try:
+                return await asyncio.wait_for(asyncio.open_connection(destination, port), timeout=4)
+            except (OSError, TimeoutError) as exc:
+                error = exc
+        self._targets.pop(key, None)
+        raise error or OSError("unreachable")
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -75,25 +94,24 @@ class AllowlistProxy:
             return
         method, target = parts[0].upper(), parts[1]
         try:
+            self._charge()
             if method == "CONNECT":
                 host, port = _split_host_port(target, 443)
-                destination = self._admit(host, port)
+                remote_reader, remote_writer = await self._open(host, port)
                 writer.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
                 await writer.drain()
-                remote_reader, remote_writer = await asyncio.open_connection(destination, port)
             else:
                 parsed = urlsplit(target)
                 host = parsed.hostname or ""
                 port = parsed.port or (443 if parsed.scheme == "https" else 80)
-                destination = self._admit(host, port)
                 path = parsed.path or "/"
                 if parsed.query:
                     path = f"{path}?{parsed.query}"
                 rewritten = f"{method} {path} HTTP/1.1\r\n".encode("ascii")
-                remote_reader, remote_writer = await asyncio.open_connection(destination, port)
+                remote_reader, remote_writer = await self._open(host, port)
                 remote_writer.write(rewritten + _forward_headers(header))
                 await remote_writer.drain()
-        except (NetworkPolicyError, OSError, ValueError):
+        except (NetworkPolicyError, OSError, ValueError, TimeoutError):
             await self._reject(writer, 403)
             return
         await asyncio.gather(

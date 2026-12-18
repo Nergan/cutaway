@@ -114,14 +114,17 @@ async def fetch_upstream(scope, body: bytes) -> httpx.Response:
     last: httpx.HTTPError | None = None
     for _ in range(2):
         try:
-            return await client().request(
+            upstream = await client().request(
                 scope.get("method", "GET"),
                 target_url(scope.get("path") or "/", scope.get("query_string") or b""),
                 headers=forward_headers(scope, scope.get("headers") or []),
                 content=body,
             )
+            upstream.content
+            return upstream
         except httpx.HTTPError as exc:
             last = exc
+        finally:
             await shutdown_clients()
     assert last is not None
     raise last
