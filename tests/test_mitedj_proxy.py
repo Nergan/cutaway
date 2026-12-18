@@ -106,4 +106,4 @@ def test_an_upstream_failure_is_named_and_retried_once(monkeypatch):
     }, receive, send))
     assert calls["n"] == 2
     assert sent[0]["status"] == 502
-    assert b"ConnectTimeout" in sent[1]["body"]
+    assert sent[1]["body"] == b'{"error":"down"}'

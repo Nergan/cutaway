@@ -83,34 +83,25 @@ def _prefer_ipv4(
     return addresses[0]
 
 
-def outbound_targets(host: str, port: int, *, allow_private: bool) -> list[str]:
-    """Public addresses for an allowlisted name, IPv4 before IPv6.
+def preferred_outbound_ip(host: str, port: int, *, allow_private: bool) -> str:
+    """Pick one address to connect to.
 
     An allowlisted name on this platform can resolve to an internal address as
-    well as a public one. Public addresses are used. An internal address is
+    well as a public one. A public address is preferred. An internal address is
     used only when the name has no public address. Loopback and link-local
     addresses are never used. An IP literal still has to be public unless
     private destinations were explicitly allowed.
     """
     addresses = _resolved_ips(host, port)
     if allow_private:
-        return [str(_prefer_ipv4(addresses))]
+        return str(_prefer_ipv4(addresses))
     usable = [address for address in addresses if not _is_dangerous(address)]
     public = [address for address in usable if address.is_global]
     if public:
-        chosen = public
-    elif usable and not _is_ip_literal(host):
-        chosen = usable
-    else:
-        raise NetworkPolicyError("Private or special-purpose destinations are forbidden.")
-    ipv4 = [address for address in chosen if isinstance(address, ipaddress.IPv4Address)]
-    ipv6 = [address for address in chosen if not isinstance(address, ipaddress.IPv4Address)]
-    return [str(address) for address in (*ipv4, *ipv6)]
-
-
-def preferred_outbound_ip(host: str, port: int, *, allow_private: bool) -> str:
-    """Pick one address to connect to. See outbound_targets."""
-    return outbound_targets(host, port, allow_private=allow_private)[0]
+        return str(_prefer_ipv4(public))
+    if usable and not _is_ip_literal(host):
+        return str(_prefer_ipv4(usable))
+    raise NetworkPolicyError("Private or special-purpose destinations are forbidden.")
 
 
 def _enforce_rate() -> None:

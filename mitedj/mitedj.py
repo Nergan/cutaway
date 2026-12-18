@@ -6,8 +6,6 @@ rooms. This process only forwards the public prefix so links stay under /mitedj.
 
 from __future__ import annotations
 
-import json
-
 import httpx
 
 UPSTREAM = "https://mitedj.makarka7923.workers.dev"
@@ -148,11 +146,8 @@ async def asgi_app(scope, receive, send) -> None:
         return
     try:
         upstream = await fetch_upstream(scope, body)
-    except httpx.HTTPError as exc:
-        payload = json.dumps(
-            {"error": "down", "kind": type(exc).__name__, "detail": str(exc)[:180]},
-            separators=(",", ":"),
-        ).encode("utf-8")
+    except httpx.HTTPError:
+        payload = b'{"error":"down"}'
         await send({
             "type": "http.response.start",
             "status": 502,

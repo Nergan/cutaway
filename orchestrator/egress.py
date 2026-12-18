@@ -8,11 +8,12 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import time
 from collections import deque
 from urllib.parse import urlsplit
 
-from shared.network import NetworkPolicyError, outbound_targets, validate_outbound_url
+from shared.network import NetworkPolicyError, preferred_outbound_ip, validate_outbound_url
 
 
 class AllowlistProxy:
@@ -29,7 +30,6 @@ class AllowlistProxy:
         self.url = ""
         self._server: asyncio.AbstractServer | None = None
         self._times: deque[float] = deque()
-        self._targets: dict[tuple[str, int], list[str]] = {}
 
     async def start(self) -> None:
         self._server = await asyncio.start_server(self._handle, "127.0.0.1", 0)
@@ -45,64 +45,23 @@ class AllowlistProxy:
         server.close()
         await server.wait_closed()
 
-    def _charge(self) -> None:
-        if self.requests_per_minute <= 0:
-            return
-        now = time.monotonic()
-        while self._times and self._times[0] < now - 60:
-            self._times.popleft()
-        if len(self._times) >= self.requests_per_minute:
-            raise NetworkPolicyError("Outbound request budget exceeded.")
-        self._times.append(now)
-
-    def _targets_for(self, host: str, port: int) -> list[str]:
+    def _admit(self, host: str, port: int) -> str:
+        if self.requests_per_minute > 0:
+            now = time.monotonic()
+            while self._times and self._times[0] < now - 60:
+                self._times.popleft()
+            if len(self._times) >= self.requests_per_minute:
+                raise NetworkPolicyError("Outbound request budget exceeded.")
+            self._times.append(now)
         scheme = "https" if port == 443 else "http"
         validate_outbound_url(
             f"{scheme}://{host}:{port}/",
             allowed_hosts=self.allowed_hosts,
             allow_private=self.allow_private,
-            resolve_dns=False,
-            charge_rate=False,
         )
-        return outbound_targets(host, port, allow_private=self.allow_private)
-
-    async def _open(self, host: str, port: int):
-        key = (host.lower().rstrip("."), port)
-        targets = self._targets.get(key)
-        if not targets:
-            targets = await asyncio.to_thread(self._targets_for, host, port)
-            self._targets[key] = targets
-        error: Exception | None = None
-        pending = {asyncio.create_task(self._dial(destination, port)) for destination in targets}
-        try:
-            while pending:
-                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
-                winner = None
-                for task in done:
-                    if task.exception() is not None:
-                        error = task.exception()
-                        continue
-                    reader, writer = task.result()
-                    if winner is None:
-                        winner = (reader, writer)
-                    else:
-                        writer.close()
-                if winner is not None:
-                    for task in pending:
-                        task.cancel()
-                    await asyncio.gather(*pending, return_exceptions=True)
-                    return winner
-        finally:
-            for task in pending:
-                task.cancel()
-            if pending:
-                await asyncio.gather(*pending, return_exceptions=True)
-        self._targets.pop(key, None)
-        raise error or OSError("unreachable")
-
-    @staticmethod
-    async def _dial(destination: str, port: int):
-        return await asyncio.wait_for(asyncio.open_connection(destination, port), timeout=5)
+        if self.allow_private:
+            return host
+        return preferred_outbound_ip(host, port, allow_private=False)
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -117,30 +76,28 @@ class AllowlistProxy:
             return
         method, target = parts[0].upper(), parts[1]
         try:
-            self._charge()
             if method == "CONNECT":
                 host, port = _split_host_port(target, 443)
-                remote_reader, remote_writer = await self._open(host, port)
+                destination = self._admit(host, port)
                 writer.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
                 await writer.drain()
+                remote_reader, remote_writer = await asyncio.open_connection(destination, port)
             else:
                 parsed = urlsplit(target)
                 host = parsed.hostname or ""
                 port = parsed.port or (443 if parsed.scheme == "https" else 80)
+                destination = self._admit(host, port)
                 path = parsed.path or "/"
                 if parsed.query:
                     path = f"{path}?{parsed.query}"
                 rewritten = f"{method} {path} HTTP/1.1\r\n".encode("ascii")
-                remote_reader, remote_writer = await self._open(host, port)
+                remote_reader, remote_writer = await asyncio.open_connection(destination, port)
                 remote_writer.write(rewritten + _forward_headers(header))
                 await remote_writer.drain()
-        except (NetworkPolicyError, OSError, ValueError, TimeoutError):
+        except (NetworkPolicyError, OSError, ValueError):
             await self._reject(writer, 403)
             return
-        await asyncio.gather(
-            _pipe(reader, remote_writer),
-            _pipe(remote_reader, writer),
-        )
+        await _release_when_client_closes(reader, writer, remote_reader, remote_writer)
 
     @staticmethod
     async def _reject(writer: asyncio.StreamWriter, status: int) -> None:
@@ -168,6 +125,27 @@ def _forward_headers(header: bytes) -> bytes:
         if line and not line.lower().startswith((b"proxy-connection:", b"proxy-authorization:"))
     ]
     return b"\r\n".join(kept) + b"\r\n\r\n"
+
+
+async def _release_when_client_closes(
+    client_reader: asyncio.StreamReader,
+    client_writer: asyncio.StreamWriter,
+    remote_reader: asyncio.StreamReader,
+    remote_writer: asyncio.StreamWriter,
+) -> None:
+    """Drop the upstream socket when the client is done.
+
+    The upstream keeps the tunnel open after a short response. Leaving that
+    socket up makes the next connection from this platform time out.
+    """
+    client_side = asyncio.create_task(_pipe(client_reader, remote_writer))
+    remote_side = asyncio.create_task(_pipe(remote_reader, client_writer))
+    try:
+        await client_side
+    finally:
+        remote_side.cancel()
+        with contextlib.suppress(Exception):
+            await remote_side
 
 
 async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
