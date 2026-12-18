@@ -41,6 +41,9 @@ def test_the_proxy_tells_the_worker_which_public_prefix_to_use():
 
 
 def test_the_proxy_forwards_one_request_and_keeps_the_worker_page(monkeypatch):
+    import mitedj.mitedj as mod
+
+    monkeypatch.setattr(mod, "_served", False)
     seen = {}
 
     class FakeHeaders(dict):
@@ -94,7 +97,95 @@ def test_the_proxy_forwards_one_request_and_keeps_the_worker_page(monkeypatch):
     assert sent[1]["body"] == b"<p>queue</p>"
 
 
-def test_an_upstream_failure_is_reported_once(monkeypatch):
+def test_a_cold_upstream_failure_is_tried_twice(monkeypatch):
+    import mitedj.mitedj as mod
+
+    monkeypatch.setattr(mod, "_served", False)
+    calls = {"n": 0}
+
+    class Boom:
+        async def request(self, method, url, headers, content):
+            calls["n"] += 1
+            raise httpx.ConnectTimeout("timed out")
+
+    monkeypatch.setattr("mitedj.mitedj.client", lambda: Boom())
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    import asyncio
+
+    asyncio.run(asgi_app({
+        "type": "http",
+        "method": "GET",
+        "path": "/mitedj/healthz",
+        "query_string": b"",
+        "scheme": "https",
+        "headers": [(b"host", b"nargan-projects.hf.space")],
+    }, receive, send))
+    assert calls["n"] == 2
+    assert sent[0]["status"] == 502
+    assert sent[1]["body"] == b'{"error":"down"}'
+
+
+def test_the_second_cold_attempt_can_serve_the_page(monkeypatch):
+    import mitedj.mitedj as mod
+
+    monkeypatch.setattr(mod, "_served", False)
+    calls = {"n": 0}
+
+    class HeaderMap(dict):
+        def get_list(self, name):
+            value = self.get(name)
+            return [] if value is None else [value]
+
+    class Page:
+        status_code = 200
+        headers = HeaderMap({"content-type": "text/plain"})
+        content = b"ok"
+
+    class Flaky:
+        async def request(self, method, url, headers, content):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise httpx.ConnectTimeout("timed out")
+            return Page()
+
+    monkeypatch.setattr("mitedj.mitedj.client", lambda: Flaky())
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    import asyncio
+
+    asyncio.run(asgi_app({
+        "type": "http",
+        "method": "GET",
+        "path": "/mitedj/healthz",
+        "query_string": b"",
+        "scheme": "https",
+        "headers": [(b"host", b"nargan-projects.hf.space")],
+    }, receive, send))
+    assert calls["n"] == 2
+    assert mod._served is True
+    assert sent[0]["status"] == 200
+    assert sent[1]["body"] == b"ok"
+
+
+def test_a_failure_after_a_served_request_does_not_dial_again(monkeypatch):
+    import mitedj.mitedj as mod
+
+    monkeypatch.setattr(mod, "_served", True)
     calls = {"n": 0}
 
     class Boom:

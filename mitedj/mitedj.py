@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
 
 import httpx
 
@@ -30,6 +31,23 @@ HOP = {
 
 _client: httpx.AsyncClient | None = None
 _ping: asyncio.Task | None = None
+_served = False
+_gate: asyncio.Lock | None = None
+_gate_loop: asyncio.AbstractEventLoop | None = None
+
+
+def _note(exc: BaseException) -> None:
+    sys.stderr.write(f"mitedj upstream {type(exc).__name__}: {exc}\n")
+    sys.stderr.flush()
+
+
+def _lock() -> asyncio.Lock:
+    global _gate, _gate_loop
+    loop = asyncio.get_running_loop()
+    if _gate is None or _gate_loop is not loop:
+        _gate = asyncio.Lock()
+        _gate_loop = loop
+    return _gate
 
 
 def client() -> httpx.AsyncClient:
@@ -46,17 +64,25 @@ def client() -> httpx.AsyncClient:
 
 
 async def _keep_open() -> None:
+    # One health check on the socket we already have. A second socket to this
+    # host times out, so the check never opens its own connection.
     try:
         while True:
             await asyncio.sleep(20)
             http = _client
-            if http is None or http.is_closed:
+            if http is None or getattr(http, "is_closed", True) or not _served:
                 return
             try:
-                response = await http.get(UPSTREAM + "/healthz", headers={"connection": "keep-alive"})
-                response.content
-            except httpx.HTTPError:
-                # A fresh process can open the one socket again. This one cannot.
+                async with _lock():
+                    if _client is not http or not _served:
+                        return
+                    response = await http.get(
+                        UPSTREAM + "/healthz",
+                        headers={"connection": "keep-alive"},
+                    )
+                    response.content
+            except httpx.HTTPError as exc:
+                _note(exc)
                 os._exit(1)
     except asyncio.CancelledError:
         return
@@ -133,28 +159,40 @@ def response_headers(upstream: httpx.Response) -> list[tuple[bytes, bytes]]:
 
 
 async def fetch_upstream(scope, body: bytes) -> httpx.Response:
-    global _client
-    http = client()
-    if isinstance(http, httpx.AsyncClient):
-        _ensure_ping()
-    try:
-        upstream = await http.request(
-            scope.get("method", "GET"),
-            target_url(scope.get("path") or "/", scope.get("query_string") or b""),
-            headers=forward_headers(scope, scope.get("headers") or []),
-            content=body,
-        )
-        upstream.content
-        return upstream
-    except httpx.HTTPError:
-        close = getattr(http, "aclose", None)
-        if close is not None:
-            await close()
-        if _client is http:
-            _client = None
-        if isinstance(http, httpx.AsyncClient):
-            os._exit(1)
-        raise
+    global _client, _served
+    last: httpx.HTTPError | None = None
+    # The first connect from a fresh process often dies. One more dial still
+    # counts as the single socket this host allows. After a request has
+    # succeeded, a new dial hangs, so that failure replaces the process.
+    attempts = 1 if _served else 2
+    async with _lock():
+        for _ in range(attempts):
+            http = client()
+            try:
+                upstream = await http.request(
+                    scope.get("method", "GET"),
+                    target_url(scope.get("path") or "/", scope.get("query_string") or b""),
+                    headers=forward_headers(scope, scope.get("headers") or []),
+                    content=body,
+                )
+                upstream.content
+                opened = not _served
+                _served = True
+                if opened and isinstance(http, httpx.AsyncClient):
+                    _ensure_ping()
+                return upstream
+            except httpx.HTTPError as exc:
+                last = exc
+                _note(exc)
+                close = getattr(http, "aclose", None)
+                if close is not None:
+                    await close()
+                if _client is http:
+                    _client = None
+                if _served and isinstance(http, httpx.AsyncClient):
+                    os._exit(1)
+    assert last is not None
+    raise last
 
 
 async def asgi_app(scope, receive, send) -> None:
