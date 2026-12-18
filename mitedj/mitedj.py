@@ -25,16 +25,20 @@ HOP = {
     "content-encoding",
 }
 
+_client: httpx.AsyncClient | None = None
+
+
 def client() -> httpx.AsyncClient:
-    # This host is only reachable through the platform allowlist tunnel.
-    # A direct socket from here times out. Each call gets its own client
-    # and closes it with the response, so the tunnel ends and the next
-    # request can use another address.
-    return httpx.AsyncClient(
-        timeout=httpx.Timeout(20.0, connect=10.0),
-        follow_redirects=False,
-        limits=httpx.Limits(max_keepalive_connections=0, max_connections=1),
-    )
+    global _client
+    # A second socket to this host times out on the site. The host keeps the
+    # first one open when we ask it to, so every request reuses that socket.
+    if _client is None or _client.is_closed:
+        _client = httpx.AsyncClient(
+            timeout=httpx.Timeout(20.0, connect=10.0),
+            follow_redirects=False,
+            limits=httpx.Limits(max_keepalive_connections=1, max_connections=1),
+        )
+    return _client
 
 
 def target_url(path: str, query: bytes) -> str:
@@ -68,6 +72,7 @@ def forward_headers(scope: dict, raw: list[tuple[bytes, bytes]]) -> dict[str, st
     scheme = scope.get("scheme") or "https"
     headers["x-forwarded-proto"] = scheme.split(",")[0].strip() or "https"
     headers["x-mitedj-prefix"] = PREFIX
+    headers["connection"] = "keep-alive"
     return headers
 
 
@@ -100,6 +105,7 @@ def response_headers(upstream: httpx.Response) -> list[tuple[bytes, bytes]]:
 
 
 async def fetch_upstream(scope, body: bytes) -> httpx.Response:
+    global _client
     last: httpx.HTTPError | None = None
     for _ in range(2):
         http = client()
@@ -114,10 +120,11 @@ async def fetch_upstream(scope, body: bytes) -> httpx.Response:
             return upstream
         except httpx.HTTPError as exc:
             last = exc
-        finally:
             close = getattr(http, "aclose", None)
             if close is not None:
                 await close()
+            if _client is http:
+                _client = None
     assert last is not None
     raise last
 

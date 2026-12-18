@@ -3,19 +3,21 @@ import httpx
 from mitedj.mitedj import asgi_app, client, forward_headers, target_url
 
 
-def test_the_queue_client_uses_the_allowlist_and_does_not_keep_a_socket(monkeypatch):
+def test_the_queue_client_reuses_one_socket(monkeypatch):
     import asyncio
 
+    import mitedj.mitedj as mod
+
     monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    monkeypatch.setattr(mod, "_client", None)
     first = client()
     second = client()
     try:
-        assert first is not second
+        assert first is second
         assert first.trust_env is True
-        assert second.trust_env is True
     finally:
         asyncio.run(first.aclose())
-        asyncio.run(second.aclose())
+        monkeypatch.setattr(mod, "_client", None)
 
 
 def test_the_upstream_url_keeps_the_worker_path():
@@ -32,6 +34,7 @@ def test_the_proxy_tells_the_worker_which_public_prefix_to_use():
         [(b"origin", b"https://nargan-projects.hf.space"), (b"host", b"nargan-projects.hf.space")],
     )
     assert headers["x-mitedj-prefix"] == "/mitedj"
+    assert headers["connection"] == "keep-alive"
     assert headers["x-forwarded-host"] == "nargan-projects.hf.space"
     assert headers["x-forwarded-proto"] == "https"
     assert "host" not in headers
