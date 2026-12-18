@@ -114,10 +114,7 @@ class AllowlistProxy:
         except (NetworkPolicyError, OSError, ValueError, TimeoutError):
             await self._reject(writer, 403)
             return
-        await asyncio.gather(
-            _pipe(reader, remote_writer),
-            _pipe(remote_reader, writer),
-        )
+        await _relay(reader, writer, remote_reader, remote_writer)
 
     @staticmethod
     async def _reject(writer: asyncio.StreamWriter, status: int) -> None:
@@ -157,5 +154,28 @@ async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> N
             await writer.drain()
     except (ConnectionError, OSError, asyncio.CancelledError):
         return
+
+
+async def _relay(
+    client_reader: asyncio.StreamReader,
+    client_writer: asyncio.StreamWriter,
+    remote_reader: asyncio.StreamReader,
+    remote_writer: asyncio.StreamWriter,
+) -> None:
+    """Copy until either side finishes, then close both sockets.
+
+    The remote keeps its connection open after a short response. Waiting for
+    that close holds the only outbound socket, and the next tunnel never starts.
+    """
+    directions = (
+        asyncio.create_task(_pipe(client_reader, remote_writer)),
+        asyncio.create_task(_pipe(remote_reader, client_writer)),
+    )
+    try:
+        done, pending = await asyncio.wait(directions, return_when=asyncio.FIRST_COMPLETED)
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*done, *pending, return_exceptions=True)
     finally:
-        writer.close()
+        for side in (client_writer, remote_writer):
+            side.close()
