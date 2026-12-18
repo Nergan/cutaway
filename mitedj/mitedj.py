@@ -6,6 +6,8 @@ rooms. This process only forwards the public prefix so links stay under /mitedj.
 
 from __future__ import annotations
 
+import json
+
 import httpx
 
 UPSTREAM = "https://mitedj.makarka7923.workers.dev"
@@ -30,8 +32,12 @@ _client: httpx.AsyncClient | None = None
 
 def client() -> httpx.AsyncClient:
     global _client
-    if _client is None:
-        _client = httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=5.0), follow_redirects=False)
+    if _client is None or _client.is_closed:
+        _client = httpx.AsyncClient(
+            timeout=httpx.Timeout(20.0, connect=10.0),
+            follow_redirects=False,
+            limits=httpx.Limits(max_keepalive_connections=0, max_connections=8),
+        )
     return _client
 
 
@@ -104,6 +110,23 @@ def response_headers(upstream: httpx.Response) -> list[tuple[bytes, bytes]]:
     return headers
 
 
+async def fetch_upstream(scope, body: bytes) -> httpx.Response:
+    last: httpx.HTTPError | None = None
+    for _ in range(2):
+        try:
+            return await client().request(
+                scope.get("method", "GET"),
+                target_url(scope.get("path") or "/", scope.get("query_string") or b""),
+                headers=forward_headers(scope, scope.get("headers") or []),
+                content=body,
+            )
+        except httpx.HTTPError as exc:
+            last = exc
+            await shutdown_clients()
+    assert last is not None
+    raise last
+
+
 async def asgi_app(scope, receive, send) -> None:
     if scope["type"] != "http":
         await send({"type": "http.response.start", "status": 404, "headers": []})
@@ -121,14 +144,12 @@ async def asgi_app(scope, receive, send) -> None:
         await send({"type": "http.response.body", "body": payload})
         return
     try:
-        upstream = await client().request(
-            scope.get("method", "GET"),
-            target_url(scope.get("path") or "/", scope.get("query_string") or b""),
-            headers=forward_headers(scope, scope.get("headers") or []),
-            content=body,
-        )
-    except httpx.HTTPError:
-        payload = b'{"error":"down"}'
+        upstream = await fetch_upstream(scope, body)
+    except httpx.HTTPError as exc:
+        payload = json.dumps(
+            {"error": "down", "kind": type(exc).__name__, "detail": str(exc)[:180]},
+            separators=(",", ":"),
+        ).encode("utf-8")
         await send({
             "type": "http.response.start",
             "status": 502,

@@ -74,3 +74,36 @@ def test_the_proxy_forwards_one_request_and_keeps_the_worker_page(monkeypatch):
     assert flat["content-type"].startswith("text/html")
     assert "x-frame-options" not in flat
     assert sent[1]["body"] == b"<p>queue</p>"
+
+
+def test_an_upstream_failure_is_named_and_retried_once(monkeypatch):
+    calls = {"n": 0}
+
+    class Boom:
+        async def request(self, method, url, headers, content):
+            calls["n"] += 1
+            raise httpx.ConnectTimeout("timed out")
+
+    monkeypatch.setattr("mitedj.mitedj.client", lambda: Boom())
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    import asyncio
+
+    asyncio.run(asgi_app({
+        "type": "http",
+        "method": "GET",
+        "path": "/mitedj/healthz",
+        "query_string": b"",
+        "scheme": "https",
+        "headers": [(b"host", b"nargan-projects.hf.space")],
+    }, receive, send))
+    assert calls["n"] == 2
+    assert sent[0]["status"] == 502
+    assert b"ConnectTimeout" in sent[1]["body"]
