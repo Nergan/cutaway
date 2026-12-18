@@ -6,6 +6,9 @@ from mitedj.mitedj import asgi_app, forward_headers, target_url
 def test_the_upstream_url_keeps_the_worker_path():
     assert target_url("/api/rooms", b"") == "https://mitedj.makarka7923.workers.dev/api/rooms"
     assert target_url("healthz", b"x=1") == "https://mitedj.makarka7923.workers.dev/healthz?x=1"
+    assert target_url("/mitedj", b"") == "https://mitedj.makarka7923.workers.dev/"
+    assert target_url("/mitedj/", b"") == "https://mitedj.makarka7923.workers.dev/"
+    assert target_url("/mitedj/healthz", b"") == "https://mitedj.makarka7923.workers.dev/healthz"
 
 
 def test_the_proxy_tells_the_worker_which_public_prefix_to_use():

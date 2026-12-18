@@ -43,8 +43,13 @@ async def shutdown_clients() -> None:
 
 
 def target_url(path: str, query: bytes) -> str:
+    # The site mount leaves the public prefix in scope["path"].
+    if path == PREFIX or path.startswith(PREFIX + "/"):
+        path = path[len(PREFIX):] or "/"
     if not path.startswith("/"):
         path = "/" + path
+    if len(path) > 1 and path.endswith("/"):
+        path = path[:-1]
     url = UPSTREAM + path
     if query:
         url += "?" + query.decode("ascii", "ignore")
