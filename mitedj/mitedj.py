@@ -58,7 +58,13 @@ def client() -> httpx.AsyncClient:
         _client = httpx.AsyncClient(
             timeout=httpx.Timeout(20.0, connect=10.0),
             follow_redirects=False,
-            limits=httpx.Limits(max_keepalive_connections=1, max_connections=1),
+            # The pool drops an idle socket after five seconds by default.
+            # The next dial then hangs on the site, so this socket stays put.
+            limits=httpx.Limits(
+                max_keepalive_connections=1,
+                max_connections=1,
+                keepalive_expiry=None,
+            ),
         )
     return _client
 

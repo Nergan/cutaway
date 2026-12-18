@@ -15,6 +15,15 @@ def test_the_queue_client_reuses_one_socket(monkeypatch):
     try:
         assert first is second
         assert first.trust_env is True
+        pools = []
+        transport = getattr(first, "_transport", None)
+        if transport is not None and hasattr(transport, "_pool"):
+            pools.append(transport._pool)
+        for mounted in (getattr(first, "_mounts", {}) or {}).values():
+            if hasattr(mounted, "_pool"):
+                pools.append(mounted._pool)
+        assert pools
+        assert all(pool._keepalive_expiry is None for pool in pools)
     finally:
         asyncio.run(first.aclose())
         monkeypatch.setattr(mod, "_client", None)
