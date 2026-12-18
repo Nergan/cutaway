@@ -6,6 +6,9 @@ rooms. This process only forwards the public prefix so links stay under /mitedj.
 
 from __future__ import annotations
 
+import asyncio
+import os
+
 import httpx
 
 UPSTREAM = "https://mitedj.makarka7923.workers.dev"
@@ -26,6 +29,7 @@ HOP = {
 }
 
 _client: httpx.AsyncClient | None = None
+_ping: asyncio.Task | None = None
 
 
 def client() -> httpx.AsyncClient:
@@ -39,6 +43,30 @@ def client() -> httpx.AsyncClient:
             limits=httpx.Limits(max_keepalive_connections=1, max_connections=1),
         )
     return _client
+
+
+async def _keep_open() -> None:
+    try:
+        while True:
+            await asyncio.sleep(20)
+            http = _client
+            if http is None or http.is_closed:
+                return
+            try:
+                response = await http.get(UPSTREAM + "/healthz", headers={"connection": "keep-alive"})
+                response.content
+            except httpx.HTTPError:
+                # A fresh process can open the one socket again. This one cannot.
+                os._exit(1)
+    except asyncio.CancelledError:
+        return
+
+
+def _ensure_ping() -> None:
+    global _ping
+    if _ping is not None and not _ping.done():
+        return
+    _ping = asyncio.get_running_loop().create_task(_keep_open())
 
 
 def target_url(path: str, query: bytes) -> str:
@@ -106,27 +134,27 @@ def response_headers(upstream: httpx.Response) -> list[tuple[bytes, bytes]]:
 
 async def fetch_upstream(scope, body: bytes) -> httpx.Response:
     global _client
-    last: httpx.HTTPError | None = None
-    for _ in range(2):
-        http = client()
-        try:
-            upstream = await http.request(
-                scope.get("method", "GET"),
-                target_url(scope.get("path") or "/", scope.get("query_string") or b""),
-                headers=forward_headers(scope, scope.get("headers") or []),
-                content=body,
-            )
-            upstream.content
-            return upstream
-        except httpx.HTTPError as exc:
-            last = exc
-            close = getattr(http, "aclose", None)
-            if close is not None:
-                await close()
-            if _client is http:
-                _client = None
-    assert last is not None
-    raise last
+    http = client()
+    if isinstance(http, httpx.AsyncClient):
+        _ensure_ping()
+    try:
+        upstream = await http.request(
+            scope.get("method", "GET"),
+            target_url(scope.get("path") or "/", scope.get("query_string") or b""),
+            headers=forward_headers(scope, scope.get("headers") or []),
+            content=body,
+        )
+        upstream.content
+        return upstream
+    except httpx.HTTPError:
+        close = getattr(http, "aclose", None)
+        if close is not None:
+            await close()
+        if _client is http:
+            _client = None
+        if isinstance(http, httpx.AsyncClient):
+            os._exit(1)
+        raise
 
 
 async def asgi_app(scope, receive, send) -> None:

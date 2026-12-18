@@ -94,7 +94,7 @@ def test_the_proxy_forwards_one_request_and_keeps_the_worker_page(monkeypatch):
     assert sent[1]["body"] == b"<p>queue</p>"
 
 
-def test_an_upstream_failure_is_named_and_retried_once(monkeypatch):
+def test_an_upstream_failure_is_reported_once(monkeypatch):
     calls = {"n": 0}
 
     class Boom:
@@ -122,6 +122,6 @@ def test_an_upstream_failure_is_named_and_retried_once(monkeypatch):
         "scheme": "https",
         "headers": [(b"host", b"nargan-projects.hf.space")],
     }, receive, send))
-    assert calls["n"] == 2
+    assert calls["n"] == 1
     assert sent[0]["status"] == 502
     assert sent[1]["body"] == b'{"error":"down"}'
