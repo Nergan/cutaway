@@ -31,9 +31,13 @@ _client: httpx.AsyncClient | None = None
 def client() -> httpx.AsyncClient:
     global _client
     if _client is None or _client.is_closed:
+        # The allowlist tunnel keeps the first socket open, and the next
+        # connection to this host then times out. This client calls only
+        # UPSTREAM, so it connects there directly.
         _client = httpx.AsyncClient(
             timeout=httpx.Timeout(20.0, connect=10.0),
             follow_redirects=False,
+            trust_env=False,
             limits=httpx.Limits(max_keepalive_connections=0, max_connections=8),
         )
     return _client

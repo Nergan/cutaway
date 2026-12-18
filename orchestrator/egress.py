@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import time
 from collections import deque
 from urllib.parse import urlsplit
@@ -97,7 +96,10 @@ class AllowlistProxy:
         except (NetworkPolicyError, OSError, ValueError):
             await self._reject(writer, 403)
             return
-        await _release_when_client_closes(reader, writer, remote_reader, remote_writer)
+        await asyncio.gather(
+            _pipe(reader, remote_writer),
+            _pipe(remote_reader, writer),
+        )
 
     @staticmethod
     async def _reject(writer: asyncio.StreamWriter, status: int) -> None:
@@ -125,27 +127,6 @@ def _forward_headers(header: bytes) -> bytes:
         if line and not line.lower().startswith((b"proxy-connection:", b"proxy-authorization:"))
     ]
     return b"\r\n".join(kept) + b"\r\n\r\n"
-
-
-async def _release_when_client_closes(
-    client_reader: asyncio.StreamReader,
-    client_writer: asyncio.StreamWriter,
-    remote_reader: asyncio.StreamReader,
-    remote_writer: asyncio.StreamWriter,
-) -> None:
-    """Drop the upstream socket when the client is done.
-
-    The upstream keeps the tunnel open after a short response. Leaving that
-    socket up makes the next connection from this platform time out.
-    """
-    client_side = asyncio.create_task(_pipe(client_reader, remote_writer))
-    remote_side = asyncio.create_task(_pipe(remote_reader, client_writer))
-    try:
-        await client_side
-    finally:
-        remote_side.cancel()
-        with contextlib.suppress(Exception):
-            await remote_side
 
 
 async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:

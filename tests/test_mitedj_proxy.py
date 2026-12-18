@@ -1,6 +1,14 @@
 import httpx
 
-from mitedj.mitedj import asgi_app, forward_headers, target_url
+from mitedj.mitedj import asgi_app, client, forward_headers, target_url
+
+
+def test_the_queue_client_does_not_use_the_platform_proxy(monkeypatch):
+    import mitedj.mitedj as mod
+
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    monkeypatch.setattr(mod, "_client", None)
+    assert client().trust_env is False
 
 
 def test_the_upstream_url_keeps_the_worker_path():
