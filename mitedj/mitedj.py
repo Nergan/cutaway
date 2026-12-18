@@ -7,7 +7,6 @@ rooms. This process only forwards the public prefix so links stay under /mitedj.
 from __future__ import annotations
 
 import asyncio
-import os
 import sys
 
 import httpx
@@ -88,8 +87,11 @@ async def _keep_open() -> None:
                     )
                     response.content
             except httpx.HTTPError as exc:
+                # Leave the process in place. A replacement in this same
+                # container does not get a new socket.
                 _note(exc)
-                os._exit(1)
+                await _release(http)
+                return
     except asyncio.CancelledError:
         return
 
@@ -167,12 +169,23 @@ def response_headers(upstream: httpx.Response) -> list[tuple[bytes, bytes]]:
     return headers
 
 
+async def _release(http) -> None:
+    global _client, _served
+    _served = False
+    close = getattr(http, "aclose", None)
+    if close is not None:
+        await close()
+    if _client is http:
+        _client = None
+
+
 async def fetch_upstream(scope, body: bytes) -> httpx.Response:
     global _client, _served
     last: httpx.HTTPError | None = None
     # The first connect from a fresh process often dies. One more dial still
     # counts as the single socket this host allows. After a request has
-    # succeeded, a new dial hangs, so that failure replaces the process.
+    # succeeded, another dial in the same call often hangs, so that call
+    # tries once. The process stays up either way.
     attempts = 1 if _served else 2
     async with _lock():
         for _ in range(attempts):
@@ -193,13 +206,7 @@ async def fetch_upstream(scope, body: bytes) -> httpx.Response:
             except httpx.HTTPError as exc:
                 last = exc
                 _note(exc)
-                close = getattr(http, "aclose", None)
-                if close is not None:
-                    await close()
-                if _client is http:
-                    _client = None
-                if _served and isinstance(http, httpx.AsyncClient):
-                    os._exit(1)
+                await _release(http)
     assert last is not None
     raise last
 

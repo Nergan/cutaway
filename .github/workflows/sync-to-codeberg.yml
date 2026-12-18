@@ -150,7 +150,18 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           git remote remove codeberg 2>/dev/null || true
           git remote add codeberg "https://codeberg.org/nargan/${REPO_NAME}.git"
-          git push --prune codeberg "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
+          pushed=0
+          for attempt in 1 2 3 4; do
+            if git -c http.version=HTTP/1.1 push --prune codeberg "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"; then
+              pushed=1
+              break
+            fi
+            echo "Codeberg push attempt ${attempt} failed."
+            sleep 8
+          done
+          if [ "${pushed}" != 1 ]; then
+            exit 1
+          fi
           python3 - << 'PY'
           import json, os, urllib.error, urllib.parse, urllib.request
           token = os.environ["CODEBERG_TOKEN"]

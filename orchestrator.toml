@@ -528,7 +528,10 @@ memory_mb = 128
 cpu_percent = 50
 max_processes = 2
 max_connections = 32
-idle_timeout_seconds = 900
+# This machine can hold one socket to the queue. Stopping the worker on
+# idle closes that socket, and the next one from the same container does
+# not connect. Keep the worker for as long as the hub is up.
+idle_timeout_seconds = 0
 
 [projects.mitedj.network]
 allowed_hosts = ["mitedj.makarka7923.workers.dev"]

@@ -215,14 +215,21 @@ def test_a_failure_after_a_served_request_does_not_dial_again(monkeypatch):
 
     import asyncio
 
-    asyncio.run(asgi_app({
+    scope = {
         "type": "http",
         "method": "GET",
         "path": "/mitedj/healthz",
         "query_string": b"",
         "scheme": "https",
         "headers": [(b"host", b"nargan-projects.hf.space")],
-    }, receive, send))
+    }
+    asyncio.run(asgi_app(scope, receive, send))
     assert calls["n"] == 1
+    assert mod._served is False
     assert sent[0]["status"] == 502
     assert sent[1]["body"] == b'{"error":"down"}'
+
+    sent.clear()
+    asyncio.run(asgi_app(scope, receive, send))
+    assert calls["n"] == 3
+    assert sent[0]["status"] == 502
