@@ -133,6 +133,9 @@ def forward_headers(scope: dict, raw: list[tuple[bytes, bytes]]) -> dict[str, st
     headers["x-forwarded-proto"] = scheme.split(",")[0].strip() or "https"
     headers["x-mitedj-prefix"] = PREFIX
     headers["connection"] = "keep-alive"
+    # The browser asks for brotli. This process reads the body itself and does
+    # not decode brotli, so it asks the queue for plain bytes.
+    headers["accept-encoding"] = "identity"
     return headers
 
 

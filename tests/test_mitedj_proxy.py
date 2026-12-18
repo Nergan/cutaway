@@ -40,10 +40,11 @@ def test_the_upstream_url_keeps_the_worker_path():
 def test_the_proxy_tells_the_worker_which_public_prefix_to_use():
     headers = forward_headers(
         {"scheme": "https", "headers": [(b"host", b"nargan-projects.hf.space"), (b"origin", b"https://nargan-projects.hf.space")]},
-        [(b"origin", b"https://nargan-projects.hf.space"), (b"host", b"nargan-projects.hf.space")],
+        [(b"origin", b"https://nargan-projects.hf.space"), (b"host", b"nargan-projects.hf.space"), (b"accept-encoding", b"gzip, deflate, br")],
     )
     assert headers["x-mitedj-prefix"] == "/mitedj"
     assert headers["connection"] == "keep-alive"
+    assert headers["accept-encoding"] == "identity"
     assert headers["x-forwarded-host"] == "nargan-projects.hf.space"
     assert headers["x-forwarded-proto"] == "https"
     assert "host" not in headers
