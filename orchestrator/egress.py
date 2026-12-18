@@ -32,6 +32,7 @@ class AllowlistProxy:
         self._times: deque[float] = deque()
         self._ips: dict[tuple[str, int], list[str]] = {}
         self._cursor: dict[str, int] = {}
+        self._good: dict[str, str] = {}
 
     async def start(self) -> None:
         self._server = await asyncio.start_server(self._handle, "127.0.0.1", 0)
@@ -73,17 +74,29 @@ class AllowlistProxy:
         if not ips:
             ips = await asyncio.to_thread(public_outbound_ips, host, port)
             self._ips[key] = ips
-        start = self._cursor.get(key[0], 0) % len(ips)
-        destination = ips[start]
-        self._cursor[key[0]] = (start + 1) % len(ips)
-        # One address gets the whole wait. Splitting it left every handshake
-        # shorter than the time this platform needs to open the socket.
+        # This platform cannot complete a v6 handshake to the queue host.
+        # A failed v6 dial also corrupts the next TLS attempt, so it is skipped.
+        ips = [ip for ip in ips if ":" not in ip]
+        if not ips:
+            raise OSError("no ipv4")
+        self._ips[key] = ips
+        destination = self._good.get(key[0])
+        if destination not in ips:
+            destination = ips[self._cursor.get(key[0], 0) % len(ips)]
+        # One address gets the whole wait. The address that connects is kept
+        # for the next dial; a failure moves to the other v4 address.
         try:
-            return await asyncio.wait_for(asyncio.open_connection(destination, port), timeout=12)
+            pair = await asyncio.wait_for(asyncio.open_connection(destination, port), timeout=12)
         except (OSError, TimeoutError) as exc:
+            index = ips.index(destination)
+            nxt = ips[(index + 1) % len(ips)]
+            self._good[key[0]] = nxt
+            self._cursor[key[0]] = (index + 1) % len(ips)
             sys.stderr.write(f"egress {destination}:{port} {type(exc).__name__}\n")
             sys.stderr.flush()
             raise exc if isinstance(exc, OSError) else OSError("unreachable")
+        self._good[key[0]] = destination
+        return pair
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -101,9 +114,11 @@ class AllowlistProxy:
             if method == "CONNECT":
                 host, port = _split_host_port(target, 443)
                 self._admit(host, port)
+                # Announce the tunnel only after the socket exists. A refusal
+                # written after "200 Connection Established" is read as TLS.
+                remote_reader, remote_writer = await self._open(host, port)
                 writer.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
                 await writer.drain()
-                remote_reader, remote_writer = await self._open(host, port)
             else:
                 parsed = urlsplit(target)
                 host = parsed.hostname or ""

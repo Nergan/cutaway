@@ -23,11 +23,11 @@ def test_only_public_addresses_are_offered_for_the_next_tunnel(monkeypatch):
     assert public_outbound_ips("example.com", 443) == ["104.21.12.152", "172.67.132.43"]
 
 
-def test_the_next_tunnel_uses_the_other_address():
-    asyncio.run(_rotate_addresses())
+def test_the_next_tunnel_keeps_the_address_that_connected():
+    asyncio.run(_keep_the_connected_address())
 
 
-async def _rotate_addresses() -> None:
+async def _keep_the_connected_address() -> None:
     order = []
 
     async def fake_open(destination, port):
@@ -35,7 +35,7 @@ async def _rotate_addresses() -> None:
         return None, None
 
     proxy = AllowlistProxy(("example.com",))
-    proxy._ips[("example.com", 443)] = ["104.21.12.152", "172.67.132.43"]
+    proxy._ips[("example.com", 443)] = ["104.21.12.152", "2606:4700:3031::6815:c98", "172.67.132.43"]
     original = asyncio.open_connection
     asyncio.open_connection = fake_open
     try:
@@ -43,7 +43,7 @@ async def _rotate_addresses() -> None:
         await proxy._open("example.com", 443)
     finally:
         asyncio.open_connection = original
-    assert order == ["104.21.12.152", "172.67.132.43"]
+    assert order == ["104.21.12.152", "104.21.12.152"]
 
 
 def test_a_failed_dial_moves_to_the_other_address():
@@ -60,7 +60,7 @@ async def _failed_then_the_other_address() -> None:
         return None, None
 
     proxy = AllowlistProxy(("example.com",))
-    proxy._ips[("example.com", 443)] = ["104.21.12.152", "172.67.132.43"]
+    proxy._ips[("example.com", 443)] = ["104.21.12.152", "2606:4700:3031::6815:c98", "172.67.132.43"]
     original = asyncio.open_connection
     asyncio.open_connection = fake_open
     try:
@@ -72,6 +72,36 @@ async def _failed_then_the_other_address() -> None:
     finally:
         asyncio.open_connection = original
     assert order == ["104.21.12.152", "172.67.132.43"]
+
+
+def test_a_failed_tunnel_is_refused_before_it_is_announced():
+    asyncio.run(_refuse_before_announce())
+
+
+async def _refuse_before_announce() -> None:
+    proxy = AllowlistProxy(("example.com",))
+
+    async def boom(host, port):
+        raise OSError("unreachable")
+
+    proxy._open = boom
+    proxy._admit = lambda host, port: host
+
+    async def handle(reader, writer):
+        await proxy._handle(reader, writer)
+
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    try:
+        reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        writer.write(b"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n\r\n")
+        await writer.drain()
+        body = await asyncio.wait_for(reader.read(200), timeout=2)
+    finally:
+        server.close()
+        await server.wait_closed()
+    assert body.startswith(b"HTTP/1.1 403")
+    assert b"200 Connection Established" not in body
 
 
 def test_a_client_close_releases_the_tunnel_for_the_next_request():
