@@ -32,7 +32,6 @@ def test_the_proxy_tells_the_worker_which_public_prefix_to_use():
         [(b"origin", b"https://nargan-projects.hf.space"), (b"host", b"nargan-projects.hf.space")],
     )
     assert headers["x-mitedj-prefix"] == "/mitedj"
-    assert headers["connection"] == "close"
     assert headers["x-forwarded-host"] == "nargan-projects.hf.space"
     assert headers["x-forwarded-proto"] == "https"
     assert "host" not in headers

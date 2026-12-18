@@ -83,6 +83,22 @@ def _prefer_ipv4(
     return addresses[0]
 
 
+def public_outbound_ips(host: str, port: int) -> list[str]:
+    """Every public address for a name, in a stable order.
+
+    One address can stop answering after a single connection. The next
+    connection uses a different address from this list.
+    """
+    public = [
+        str(address)
+        for address in _resolved_ips(host, port)
+        if not _is_dangerous(address) and address.is_global
+    ]
+    if not public:
+        raise NetworkPolicyError("Private or special-purpose destinations are forbidden.")
+    return sorted(public)
+
+
 def preferred_outbound_ip(host: str, port: int, *, allow_private: bool) -> str:
     """Pick one address to connect to.
 

@@ -7,6 +7,45 @@ import asyncio
 from orchestrator.egress import AllowlistProxy
 
 
+def test_only_public_addresses_are_offered_for_the_next_tunnel(monkeypatch):
+    import ipaddress
+
+    from shared.network import public_outbound_ips
+
+    monkeypatch.setattr(
+        "shared.network._resolved_ips",
+        lambda host, port: [
+            ipaddress.ip_address("172.67.132.43"),
+            ipaddress.ip_address("127.0.0.1"),
+            ipaddress.ip_address("104.21.12.152"),
+        ],
+    )
+    assert public_outbound_ips("example.com", 443) == ["104.21.12.152", "172.67.132.43"]
+
+
+def test_the_next_tunnel_uses_the_other_address():
+    asyncio.run(_rotate_addresses())
+
+
+async def _rotate_addresses() -> None:
+    order = []
+
+    async def fake_open(destination, port):
+        order.append(destination)
+        return None, None
+
+    proxy = AllowlistProxy(("example.com",))
+    proxy._ips[("example.com", 443)] = ["104.21.12.152", "172.67.132.43"]
+    original = asyncio.open_connection
+    asyncio.open_connection = fake_open
+    try:
+        await proxy._open("example.com", 443)
+        await proxy._open("example.com", 443)
+    finally:
+        asyncio.open_connection = original
+    assert order == ["104.21.12.152", "172.67.132.43"]
+
+
 def test_a_client_close_releases_the_tunnel_for_the_next_request():
     asyncio.run(_second_request_after_the_client_closes())
 

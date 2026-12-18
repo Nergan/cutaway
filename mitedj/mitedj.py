@@ -27,9 +27,9 @@ HOP = {
 
 def client() -> httpx.AsyncClient:
     # This host is only reachable through the platform allowlist tunnel.
-    # A direct socket from here times out. Each call gets its own client,
-    # and that client is closed with the response so the tunnel does not
-    # stay open and block the next connection.
+    # A direct socket from here times out. Each call gets its own client
+    # and closes it with the response, so the tunnel ends and the next
+    # request can use another address.
     return httpx.AsyncClient(
         timeout=httpx.Timeout(20.0, connect=10.0),
         follow_redirects=False,
@@ -68,7 +68,6 @@ def forward_headers(scope: dict, raw: list[tuple[bytes, bytes]]) -> dict[str, st
     scheme = scope.get("scheme") or "https"
     headers["x-forwarded-proto"] = scheme.split(",")[0].strip() or "https"
     headers["x-mitedj-prefix"] = PREFIX
-    headers["connection"] = "close"
     return headers
 
 

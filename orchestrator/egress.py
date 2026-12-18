@@ -12,7 +12,7 @@ import time
 from collections import deque
 from urllib.parse import urlsplit
 
-from shared.network import NetworkPolicyError, preferred_outbound_ip, validate_outbound_url
+from shared.network import NetworkPolicyError, public_outbound_ips, validate_outbound_url
 
 
 class AllowlistProxy:
@@ -29,6 +29,8 @@ class AllowlistProxy:
         self.url = ""
         self._server: asyncio.AbstractServer | None = None
         self._times: deque[float] = deque()
+        self._ips: dict[tuple[str, int], list[str]] = {}
+        self._cursor: dict[str, int] = {}
 
     async def start(self) -> None:
         self._server = await asyncio.start_server(self._handle, "127.0.0.1", 0)
@@ -60,7 +62,29 @@ class AllowlistProxy:
         )
         if self.allow_private:
             return host
-        return preferred_outbound_ip(host, port, allow_private=False)
+        return host
+
+    async def _open(self, host: str, port: int):
+        if self.allow_private:
+            return await asyncio.open_connection(host, port)
+        key = (host.lower().rstrip("."), port)
+        ips = self._ips.get(key)
+        if not ips:
+            ips = await asyncio.to_thread(public_outbound_ips, host, port)
+            self._ips[key] = ips
+        start = self._cursor.get(key[0], 0) % len(ips)
+        error: OSError | None = None
+        for offset in range(len(ips)):
+            destination = ips[(start + offset) % len(ips)]
+            try:
+                pair = await asyncio.wait_for(asyncio.open_connection(destination, port), timeout=5)
+            except (OSError, TimeoutError) as exc:
+                error = exc if isinstance(exc, OSError) else OSError("unreachable")
+                continue
+            self._cursor[key[0]] = (start + offset + 1) % len(ips)
+            return pair
+        self._ips.pop(key, None)
+        raise error or OSError("unreachable")
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -77,20 +101,20 @@ class AllowlistProxy:
         try:
             if method == "CONNECT":
                 host, port = _split_host_port(target, 443)
-                destination = self._admit(host, port)
+                self._admit(host, port)
                 writer.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
                 await writer.drain()
-                remote_reader, remote_writer = await asyncio.open_connection(destination, port)
+                remote_reader, remote_writer = await self._open(host, port)
             else:
                 parsed = urlsplit(target)
                 host = parsed.hostname or ""
                 port = parsed.port or (443 if parsed.scheme == "https" else 80)
-                destination = self._admit(host, port)
+                self._admit(host, port)
                 path = parsed.path or "/"
                 if parsed.query:
                     path = f"{path}?{parsed.query}"
                 rewritten = f"{method} {path} HTTP/1.1\r\n".encode("ascii")
-                remote_reader, remote_writer = await asyncio.open_connection(destination, port)
+                remote_reader, remote_writer = await self._open(host, port)
                 remote_writer.write(rewritten + _forward_headers(header))
                 await remote_writer.drain()
         except (NetworkPolicyError, OSError, ValueError):
