@@ -53,7 +53,7 @@ def test_home_document_names_the_projects_and_the_contacts():
     assert ids[10:] == ["evenfest", "snake", remote]
     assert "age" not in ids
     mitedj = next(project for project in payload["projects"] if project["id"] == "mitedj")
-    assert mitedj["href"] == "https://mitedj.onrender.com"
+    assert mitedj["href"] == "/mitedj"
     assert mitedj["pinned"] is True
     assert mitedj["title"] == {"en": "mitedj", "ru": "mitedj"}
     assert mitedj["icon"] == "https://cdn.jsdelivr.net/gh/Nergan/cdn@main/mitedj/favicon.png"

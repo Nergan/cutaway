@@ -512,6 +512,32 @@ response_bytes = 0
 max_concurrency = 0
 memory_mb = 0
 
+[projects.mitedj]
+directory = "mitedj"
+entrypoint = "mitedj.mitedj"
+prefix = "/mitedj"
+startup = "lazy"
+
+[projects.mitedj.limits]
+request_rate = 60
+request_bytes = 16384
+response_bytes = 1048576
+max_concurrency = 8
+request_timeout_seconds = 25
+memory_mb = 128
+cpu_percent = 50
+max_processes = 2
+max_connections = 32
+idle_timeout_seconds = 900
+
+[projects.mitedj.network]
+allowed_hosts = ["mitedj.makarka7923.workers.dev"]
+allow_private = false
+requests_per_minute = 600
+
+[profiles.hf.projects.mitedj.network]
+enforce_allowlist = true
+
 [profiles.hf.projects.formular.env_defaults]
 FORMULAR_MAX_UPLOAD_BYTES = "134217728"
 FORMULAR_MAX_STORED_BYTES = "3221225472"

@@ -125,7 +125,7 @@ PROJECTS = (
     ),
     _project(
         "mitedj",
-        "https://mitedj.onrender.com",
+        "/mitedj",
         "https://cdn.jsdelivr.net/gh/Nergan/cdn@main/mitedj/favicon.png",
         "mitedj",
         "mitedj",

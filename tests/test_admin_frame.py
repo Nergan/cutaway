@@ -10,12 +10,14 @@ def test_admin_frame_points_each_site_host_at_its_graph_card():
     assert '"nargan.vercel.app":"vercel"' in page
     assert '"nergan.github.io":"pages"' in page
     assert '"naragan.gitlab.io":"glpages"' in page
-    assert '"nargan.makarka7923.workers.dev":"nargan"' in page
+    assert '"nargan.pages.dev":"nargan"' in page
+    assert '"mitedj.pages.dev":"mitedj-pages"' in page
     assert '"nargan.tngl.sh":"tangled"' in page
     assert set(HOSTS) >= {
         "nargan-projects.hf.space",
         "nargan.onrender.com",
         "nargan.vercel.app",
         "nergan.github.io",
-        "nargan.makarka7923.workers.dev",
+        "nargan.pages.dev",
+        "mitedj.pages.dev",
     }

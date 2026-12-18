@@ -1,0 +1,73 @@
+import httpx
+
+from mitedj.mitedj import asgi_app, forward_headers, target_url
+
+
+def test_the_upstream_url_keeps_the_worker_path():
+    assert target_url("/api/rooms", b"") == "https://mitedj.makarka7923.workers.dev/api/rooms"
+    assert target_url("healthz", b"x=1") == "https://mitedj.makarka7923.workers.dev/healthz?x=1"
+
+
+def test_the_proxy_tells_the_worker_which_public_prefix_to_use():
+    headers = forward_headers(
+        {"scheme": "https", "headers": [(b"host", b"nargan-projects.hf.space"), (b"origin", b"https://nargan-projects.hf.space")]},
+        [(b"origin", b"https://nargan-projects.hf.space"), (b"host", b"nargan-projects.hf.space")],
+    )
+    assert headers["x-mitedj-prefix"] == "/mitedj"
+    assert headers["x-forwarded-host"] == "nargan-projects.hf.space"
+    assert headers["x-forwarded-proto"] == "https"
+    assert "host" not in headers
+
+
+def test_the_proxy_forwards_one_request_and_keeps_the_worker_page(monkeypatch):
+    seen = {}
+
+    class FakeHeaders(dict):
+        def keys(self):
+            return super().keys()
+
+        def get_list(self, name):
+            value = self.get(name)
+            return [] if value is None else [value]
+
+    class FakeResponse:
+        status_code = 200
+        headers = FakeHeaders({"content-type": "text/html; charset=utf-8", "x-frame-options": "DENY"})
+        content = b"<p>queue</p>"
+
+    class FakeClient:
+        async def request(self, method, url, headers, content):
+            seen["method"] = method
+            seen["url"] = url
+            seen["headers"] = headers
+            seen["content"] = content
+            return FakeResponse()
+
+    monkeypatch.setattr("mitedj.mitedj.client", lambda: FakeClient())
+
+    async def receive():
+        return {"type": "http.request", "body": b"{}", "more_body": False}
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    import asyncio
+
+    asyncio.run(asgi_app({
+        "type": "http",
+        "method": "POST",
+        "path": "/api/rooms",
+        "query_string": b"",
+        "scheme": "https",
+        "headers": [(b"host", b"nargan-projects.hf.space"), (b"content-type", b"application/json")],
+    }, receive, send))
+    assert seen["url"] == "https://mitedj.makarka7923.workers.dev/api/rooms"
+    assert seen["headers"]["x-mitedj-prefix"] == "/mitedj"
+    assert seen["content"] == b"{}"
+    assert sent[0]["status"] == 200
+    flat = {key.decode(): value.decode() for key, value in sent[0]["headers"]}
+    assert flat["content-type"].startswith("text/html")
+    assert "x-frame-options" not in flat
+    assert sent[1]["body"] == b"<p>queue</p>"

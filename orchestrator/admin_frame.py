@@ -15,7 +15,8 @@ HOSTS = {
     "nargan.vercel.app": "vercel",
     "nergan.github.io": "pages",
     "naragan.gitlab.io": "glpages",
-    "nargan.makarka7923.workers.dev": "nargan",
+    "nargan.pages.dev": "nargan",
+    "mitedj.pages.dev": "mitedj-pages",
     "nargan.tngl.sh": "tangled",
 }
 
