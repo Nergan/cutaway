@@ -96,10 +96,7 @@ class AllowlistProxy:
         except (NetworkPolicyError, OSError, ValueError):
             await self._reject(writer, 403)
             return
-        await asyncio.gather(
-            _pipe(reader, remote_writer),
-            _pipe(remote_reader, writer),
-        )
+        await _relay(reader, writer, remote_reader, remote_writer)
 
     @staticmethod
     async def _reject(writer: asyncio.StreamWriter, status: int) -> None:
@@ -129,15 +126,40 @@ def _forward_headers(header: bytes) -> bytes:
     return b"\r\n".join(kept) + b"\r\n\r\n"
 
 
-async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+async def _copy(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
     try:
         while True:
             chunk = await reader.read(65536)
             if not chunk:
-                break
+                return
             writer.write(chunk)
             await writer.drain()
     except (ConnectionError, OSError, asyncio.CancelledError):
         return
+
+
+async def _relay(
+    client_reader: asyncio.StreamReader,
+    client_writer: asyncio.StreamWriter,
+    remote_reader: asyncio.StreamReader,
+    remote_writer: asyncio.StreamWriter,
+) -> None:
+    """Copy both ways until one side finishes, then close both sockets.
+
+    Closing the writers from inside a copy deadlocks: one task is still
+    reading that socket, so the close never finishes and the tunnel stays up.
+    The next connection from this platform then times out.
+    """
+    client_task = asyncio.create_task(_copy(client_reader, remote_writer))
+    remote_task = asyncio.create_task(_copy(remote_reader, client_writer))
+    try:
+        _done, pending = await asyncio.wait(
+            {client_task, remote_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(client_task, remote_task, return_exceptions=True)
     finally:
-        writer.close()
+        for side in (client_writer, remote_writer):
+            side.close()

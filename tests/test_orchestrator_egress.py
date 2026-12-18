@@ -7,6 +7,50 @@ import asyncio
 from orchestrator.egress import AllowlistProxy
 
 
+def test_a_client_close_releases_the_tunnel_for_the_next_request():
+    asyncio.run(_second_request_after_the_client_closes())
+
+
+async def _second_request_after_the_client_closes() -> None:
+    released = asyncio.Event()
+
+    async def origin(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        await reader.readuntil(b"\r\n\r\n")
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello")
+        await writer.drain()
+        try:
+            await reader.read()
+        finally:
+            released.set()
+            writer.close()
+
+    server = await asyncio.start_server(origin, "127.0.0.1", 8080)
+    proxy = AllowlistProxy(("127.0.0.1",), allow_private=True)
+    await proxy.start()
+
+    async def once() -> bytes:
+        reader, writer = await asyncio.open_connection("127.0.0.1", int(proxy.url.rsplit(":", 1)[1]))
+        request = b"GET http://127.0.0.1:8080/ HTTP/1.1\r\nHost: 127.0.0.1:8080\r\n\r\n"
+        writer.write(request)
+        await writer.drain()
+        body = await asyncio.wait_for(reader.readexactly(len(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello")), timeout=5)
+        writer.close()
+        await writer.wait_closed()
+        return body
+
+    try:
+        first = await once()
+        await asyncio.wait_for(released.wait(), timeout=2)
+        released.clear()
+        second = await once()
+        await asyncio.wait_for(released.wait(), timeout=2)
+        assert b"hello" in first and b"hello" in second
+    finally:
+        await proxy.close()
+        server.close()
+        await server.wait_closed()
+
+
 def test_allowlist_proxy_forwards_a_listed_host_and_rejects_others():
     asyncio.run(_exercise_proxy())
 

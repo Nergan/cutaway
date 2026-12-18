@@ -25,29 +25,16 @@ HOP = {
     "content-encoding",
 }
 
-_client: httpx.AsyncClient | None = None
-
-
 def client() -> httpx.AsyncClient:
-    global _client
-    if _client is None or _client.is_closed:
-        # The allowlist tunnel keeps the first socket open, and the next
-        # connection to this host then times out. This client calls only
-        # UPSTREAM, so it connects there directly.
-        _client = httpx.AsyncClient(
-            timeout=httpx.Timeout(20.0, connect=10.0),
-            follow_redirects=False,
-            trust_env=False,
-            limits=httpx.Limits(max_keepalive_connections=0, max_connections=8),
-        )
-    return _client
-
-
-async def shutdown_clients() -> None:
-    global _client
-    if _client is not None:
-        await _client.aclose()
-        _client = None
+    # This host is only reachable through the platform allowlist tunnel.
+    # A direct socket from here times out. Each call gets its own client,
+    # and that client is closed with the response so the tunnel does not
+    # stay open and block the next connection.
+    return httpx.AsyncClient(
+        timeout=httpx.Timeout(20.0, connect=10.0),
+        follow_redirects=False,
+        limits=httpx.Limits(max_keepalive_connections=0, max_connections=1),
+    )
 
 
 def target_url(path: str, query: bytes) -> str:
@@ -81,6 +68,7 @@ def forward_headers(scope: dict, raw: list[tuple[bytes, bytes]]) -> dict[str, st
     scheme = scope.get("scheme") or "https"
     headers["x-forwarded-proto"] = scheme.split(",")[0].strip() or "https"
     headers["x-mitedj-prefix"] = PREFIX
+    headers["connection"] = "close"
     return headers
 
 
@@ -115,8 +103,9 @@ def response_headers(upstream: httpx.Response) -> list[tuple[bytes, bytes]]:
 async def fetch_upstream(scope, body: bytes) -> httpx.Response:
     last: httpx.HTTPError | None = None
     for _ in range(2):
+        http = client()
         try:
-            upstream = await client().request(
+            upstream = await http.request(
                 scope.get("method", "GET"),
                 target_url(scope.get("path") or "/", scope.get("query_string") or b""),
                 headers=forward_headers(scope, scope.get("headers") or []),
@@ -127,7 +116,9 @@ async def fetch_upstream(scope, body: bytes) -> httpx.Response:
         except httpx.HTTPError as exc:
             last = exc
         finally:
-            await shutdown_clients()
+            close = getattr(http, "aclose", None)
+            if close is not None:
+                await close()
     assert last is not None
     raise last
 
