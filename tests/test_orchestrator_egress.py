@@ -23,6 +23,48 @@ def test_only_public_addresses_are_offered_for_the_next_tunnel(monkeypatch):
     assert public_outbound_ips("example.com", 443) == ["104.21.12.152", "172.67.132.43"]
 
 
+def test_a_stuck_resolver_uses_the_public_fallback(monkeypatch):
+    asyncio.run(_stuck_resolver_uses_the_fallback(monkeypatch))
+
+
+async def _stuck_resolver_uses_the_fallback(monkeypatch) -> None:
+    order = []
+
+    def stuck(host, port):
+        raise TimeoutError("resolver")
+
+    async def fake_open(destination, port):
+        order.append(destination)
+        return None, None
+
+    monkeypatch.setattr("orchestrator.egress.public_outbound_ips", stuck)
+    monkeypatch.setattr(
+        "orchestrator.egress.fallback_public_ips",
+        lambda host: ["203.0.113.9"],
+    )
+    proxy = AllowlistProxy(("example.com",))
+    original = asyncio.open_connection
+    asyncio.open_connection = fake_open
+    try:
+        await proxy._open("example.com", 443)
+    finally:
+        asyncio.open_connection = original
+    assert order == ["203.0.113.9"]
+
+
+def test_dns_json_keeps_global_ipv4_answers():
+    from shared.network import ipv4_from_dns_json
+
+    assert ipv4_from_dns_json({
+        "Answer": [
+            {"type": 1, "data": "104.21.12.152"},
+            {"type": 1, "data": "127.0.0.1"},
+            {"type": 28, "data": "2606:4700:3031::6815:c98"},
+            {"type": 1, "data": "172.67.132.43"},
+        ]
+    }) == ["104.21.12.152", "172.67.132.43"]
+
+
 def test_the_next_tunnel_keeps_the_address_that_connected():
     asyncio.run(_keep_the_connected_address())
 

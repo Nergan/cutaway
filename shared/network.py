@@ -83,6 +83,71 @@ def _prefer_ipv4(
     return addresses[0]
 
 
+def _chunked_body(body: bytes) -> bytes:
+    decoded = b""
+    rest = body
+    while rest:
+        line, separator, rest = rest.partition(b"\r\n")
+        if not line:
+            continue
+        size = int(line.split(b";", 1)[0], 16)
+        if size == 0:
+            break
+        decoded += rest[:size]
+        rest = rest[size + 2:] if separator else b""
+    return decoded
+
+
+def ipv4_from_dns_json(payload: dict) -> list[str]:
+    found: list[str] = []
+    for answer in payload.get("Answer", []):
+        if answer.get("type") != 1:
+            continue
+        try:
+            ip = ipaddress.ip_address(str(answer.get("data") or ""))
+        except ValueError:
+            continue
+        if isinstance(ip, ipaddress.IPv4Address) and ip.is_global and not _is_dangerous(ip):
+            found.append(str(ip))
+    if not found:
+        raise OSError("no ipv4")
+    return sorted(set(found))
+
+
+def fallback_public_ips(host: str) -> list[str]:
+    """Ask a public resolver by address when the system resolver does not answer.
+
+    The platform resolver sometimes never returns for the queue host. The
+    dial then sits until the client gives up, with no address to try.
+    """
+    import json
+    import ssl
+
+    name = host.lower().rstrip(".")
+    raw = socket.create_connection(("1.1.1.1", 443), 5)
+    try:
+        tls = ssl.create_default_context().wrap_socket(raw, server_hostname="cloudflare-dns.com")
+        request = (
+            f"GET /dns-query?name={name}&type=A HTTP/1.1\r\n"
+            "Host: cloudflare-dns.com\r\n"
+            "Accept: application/dns-json\r\n"
+            "Connection: close\r\n\r\n"
+        ).encode()
+        tls.sendall(request)
+        data = b""
+        while len(data) <= 65536:
+            chunk = tls.recv(4096)
+            if not chunk:
+                break
+            data += chunk
+    finally:
+        raw.close()
+    header, _, body = data.partition(b"\r\n\r\n")
+    if b"transfer-encoding: chunked" in header.lower():
+        body = _chunked_body(body)
+    return ipv4_from_dns_json(json.loads(body))
+
+
 def public_outbound_ips(host: str, port: int) -> list[str]:
     """Every public address for a name, in a stable order.
 

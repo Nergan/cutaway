@@ -13,7 +13,12 @@ import time
 from collections import deque
 from urllib.parse import urlsplit
 
-from shared.network import NetworkPolicyError, public_outbound_ips, validate_outbound_url
+from shared.network import (
+    NetworkPolicyError,
+    fallback_public_ips,
+    public_outbound_ips,
+    validate_outbound_url,
+)
 
 
 class AllowlistProxy:
@@ -72,7 +77,15 @@ class AllowlistProxy:
         key = (host.lower().rstrip("."), port)
         ips = self._ips.get(key)
         if not ips:
-            ips = await asyncio.to_thread(public_outbound_ips, host, port)
+            try:
+                ips = await asyncio.wait_for(
+                    asyncio.to_thread(public_outbound_ips, host, port),
+                    timeout=3,
+                )
+            except (OSError, TimeoutError, NetworkPolicyError) as exc:
+                sys.stderr.write(f"egress resolve {host} {type(exc).__name__}\n")
+                sys.stderr.flush()
+                ips = await asyncio.to_thread(fallback_public_ips, host)
             self._ips[key] = ips
         # This platform cannot complete a v6 handshake to the queue host.
         # A failed v6 dial also corrupts the next TLS attempt, so it is skipped.
@@ -96,6 +109,8 @@ class AllowlistProxy:
             sys.stderr.flush()
             raise exc if isinstance(exc, OSError) else OSError("unreachable")
         self._good[key[0]] = destination
+        sys.stderr.write(f"egress connected {destination}:{port}\n")
+        sys.stderr.flush()
         return pair
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
