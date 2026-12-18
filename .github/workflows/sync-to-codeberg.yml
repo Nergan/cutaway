@@ -150,17 +150,40 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
           git remote remove codeberg 2>/dev/null || true
           git remote add codeberg "https://codeberg.org/nargan/${REPO_NAME}.git"
-          pushed=0
+          # One pack of every branch and tag makes Codeberg close the
+          # connection with HTTP 504 before main moves. Send the default
+          # branch on its own, then check that the remote commit matches.
           for attempt in 1 2 3 4; do
-            if git -c http.version=HTTP/1.1 push --prune codeberg "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"; then
-              pushed=1
+            if git -c http.version=HTTP/1.1 push codeberg "HEAD:${DEFAULT_BRANCH}"; then
               break
             fi
             echo "Codeberg push attempt ${attempt} failed."
             sleep 8
           done
-          if [ "${pushed}" != 1 ]; then
-            exit 1
+          python3 - << 'PY'
+          import json, os, subprocess, urllib.error, urllib.parse, urllib.request
+          token = os.environ["CODEBERG_TOKEN"]
+          name = urllib.parse.quote(os.environ["REPO_NAME"], safe="")
+          branch = os.environ.get("DEFAULT_BRANCH") or "main"
+          local = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          req = urllib.request.Request(
+              f"https://codeberg.org/api/v1/repos/nargan/{name}/commits?limit=1&sha={urllib.parse.quote(branch)}",
+              headers={"Authorization": "token " + token, "User-Agent": "github-mirror"},
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  rows = json.loads(response.read().decode() or "[]")
+          except urllib.error.HTTPError as error:
+              print(f"Codeberg commit lookup failed with HTTP {error.code}.")
+              raise SystemExit(1)
+          remote = rows[0].get("sha") if isinstance(rows, list) and rows else ""
+          if remote != local:
+              print("Codeberg main did not receive this commit.")
+              raise SystemExit(1)
+          print(f"Codeberg {branch} matches this commit.")
+          PY
+          if ! git -c http.version=HTTP/1.1 push codeberg --tags; then
+            echo "Codeberg has the default branch. The tag push did not finish."
           fi
           python3 - << 'PY'
           import json, os, urllib.error, urllib.parse, urllib.request
