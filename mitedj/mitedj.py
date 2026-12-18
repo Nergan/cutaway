@@ -1,19 +1,26 @@
-"""Publish the MiteDJ worker on this site at /mitedj.
+"""Serve MiteDJ from the program in this directory.
 
-One request in, one request out. The worker keeps the queue and the MongoDB
-rooms. This process only forwards the public prefix so links stay under /mitedj.
+The site mounts this process at /mitedj. `server.js` keeps the rooms and the
+queue. This module starts that program once and hands it each request on
+localhost, telling it the public prefix so room links stay under /mitedj.
 """
 
 from __future__ import annotations
 
 import asyncio
+import os
+import shutil
+import socket
+import subprocess
 import sys
+import time
+from pathlib import Path
 
 import httpx
 
-UPSTREAM = "https://mitedj.makarka7923.workers.dev"
 PREFIX = "/mitedj"
 BODY_LIMIT = 16_384
+ROOT = Path(__file__).resolve().parent
 HOP = {
     "connection",
     "keep-alive",
@@ -29,14 +36,14 @@ HOP = {
 }
 
 _client: httpx.AsyncClient | None = None
-_ping: asyncio.Task | None = None
-_served = False
+_process: subprocess.Popen | None = None
+_base = ""
 _gate: asyncio.Lock | None = None
 _gate_loop: asyncio.AbstractEventLoop | None = None
 
 
-def _note(exc: BaseException) -> None:
-    sys.stderr.write(f"mitedj upstream {type(exc).__name__}: {exc}\n")
+def _note(text: str) -> None:
+    sys.stderr.write(text.rstrip() + "\n")
     sys.stderr.flush()
 
 
@@ -49,61 +56,7 @@ def _lock() -> asyncio.Lock:
     return _gate
 
 
-def client() -> httpx.AsyncClient:
-    global _client
-    # A second socket to this host times out on the site. The host keeps the
-    # first one open when we ask it to, so every request reuses that socket.
-    if _client is None or _client.is_closed:
-        _client = httpx.AsyncClient(
-            timeout=httpx.Timeout(25.0, connect=14.0),
-            follow_redirects=False,
-            # The pool drops an idle socket after five seconds by default.
-            # The next dial then hangs on the site, so this socket stays put.
-            limits=httpx.Limits(
-                max_keepalive_connections=1,
-                max_connections=1,
-                keepalive_expiry=None,
-            ),
-        )
-    return _client
-
-
-async def _keep_open() -> None:
-    # One health check on the socket we already have. A second socket to this
-    # host times out, so the check never opens its own connection.
-    try:
-        while True:
-            await asyncio.sleep(20)
-            http = _client
-            if http is None or getattr(http, "is_closed", True) or not _served:
-                return
-            try:
-                async with _lock():
-                    if _client is not http or not _served:
-                        return
-                    response = await http.get(
-                        UPSTREAM + "/healthz",
-                        headers={"connection": "keep-alive"},
-                    )
-                    response.content
-            except httpx.HTTPError as exc:
-                # Leave the process in place. A replacement in this same
-                # container does not get a new socket.
-                _note(exc)
-                await _release(http)
-                return
-    except asyncio.CancelledError:
-        return
-
-
-def _ensure_ping() -> None:
-    global _ping
-    if _ping is not None and not _ping.done():
-        return
-    _ping = asyncio.get_running_loop().create_task(_keep_open())
-
-
-def target_url(path: str, query: bytes) -> str:
+def app_path(path: str) -> str:
     # The site mount leaves the public prefix in scope["path"].
     if path == PREFIX or path.startswith(PREFIX + "/"):
         path = path[len(PREFIX):] or "/"
@@ -111,10 +64,26 @@ def target_url(path: str, query: bytes) -> str:
         path = "/" + path
     if len(path) > 1 and path.endswith("/"):
         path = path[:-1]
-    url = UPSTREAM + path
+    return path
+
+
+def target_url(path: str, query: bytes) -> str:
+    url = _base + app_path(path)
     if query:
         url += "?" + query.decode("ascii", "ignore")
     return url
+
+
+def client() -> httpx.AsyncClient:
+    global _client
+    # Local only. A proxy variable would send this loopback request outside.
+    if _client is None or _client.is_closed:
+        _client = httpx.AsyncClient(
+            timeout=httpx.Timeout(20.0, connect=2.0),
+            follow_redirects=False,
+            trust_env=False,
+        )
+    return _client
 
 
 def forward_headers(scope: dict, raw: list[tuple[bytes, bytes]]) -> dict[str, str]:
@@ -134,10 +103,85 @@ def forward_headers(scope: dict, raw: list[tuple[bytes, bytes]]) -> dict[str, st
     scheme = scope.get("scheme") or "https"
     headers["x-forwarded-proto"] = scheme.split(",")[0].strip() or "https"
     headers["x-mitedj-prefix"] = PREFIX
-    headers["connection"] = "keep-alive"
-    # The browser asks for brotli. This process reads the body itself and does
-    # not decode brotli, so it asks the queue for plain bytes.
     headers["accept-encoding"] = "identity"
+    return headers
+
+
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def _server_env(port: int) -> dict[str, str]:
+    env = dict(os.environ)
+    for key in (
+        "RENDER",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+    ):
+        env.pop(key, None)
+    env["PORT"] = str(port)
+    env["NO_PROXY"] = "*"
+    return env
+
+
+async def _ready(base: str) -> bool:
+    deadline = time.monotonic() + 20
+    http = client()
+    while time.monotonic() < deadline:
+        try:
+            response = await http.get(base + "/healthz")
+            if response.status_code == 200:
+                return True
+        except httpx.HTTPError:
+            pass
+        await asyncio.sleep(0.2)
+    return False
+
+
+async def ensure_server() -> str:
+    global _process, _base
+    if _process is not None and _process.poll() is None and _base:
+        return _base
+    node = shutil.which("node")
+    if not node:
+        raise RuntimeError("node is not installed")
+    port = _free_port()
+    _process = subprocess.Popen(
+        [node, "server.js"],
+        cwd=ROOT,
+        env=_server_env(port),
+    )
+    base = f"http://127.0.0.1:{port}"
+    if not await _ready(base):
+        _stop()
+        raise RuntimeError("mitedj server did not answer")
+    _base = base
+    return _base
+
+
+def _stop() -> None:
+    global _process, _base
+    process = _process
+    _process = None
+    _base = ""
+    if process is not None and process.poll() is None:
+        process.terminate()
+
+
+def response_headers(upstream: httpx.Response) -> list[tuple[bytes, bytes]]:
+    blocked = HOP | {"x-frame-options"}
+    headers: list[tuple[bytes, bytes]] = []
+    for name in upstream.headers.keys():
+        if name.lower() in blocked:
+            continue
+        for value in upstream.headers.get_list(name):
+            headers.append((name.encode("latin-1"), value.encode("latin-1")))
     return headers
 
 
@@ -158,59 +202,6 @@ async def read_body(receive) -> bytes:
             return b"".join(chunks)
 
 
-def response_headers(upstream: httpx.Response) -> list[tuple[bytes, bytes]]:
-    blocked = HOP | {"x-frame-options"}
-    headers: list[tuple[bytes, bytes]] = []
-    for name in upstream.headers.keys():
-        if name.lower() in blocked:
-            continue
-        for value in upstream.headers.get_list(name):
-            headers.append((name.encode("latin-1"), value.encode("latin-1")))
-    return headers
-
-
-async def _release(http) -> None:
-    global _client, _served
-    _served = False
-    close = getattr(http, "aclose", None)
-    if close is not None:
-        await close()
-    if _client is http:
-        _client = None
-
-
-async def fetch_upstream(scope, body: bytes) -> httpx.Response:
-    global _client, _served
-    last: httpx.HTTPError | None = None
-    # The first connect from a fresh process often dies. One more dial still
-    # counts as the single socket this host allows. After a request has
-    # succeeded, another dial in the same call often hangs, so that call
-    # tries once. The process stays up either way.
-    attempts = 1 if _served else 2
-    async with _lock():
-        for _ in range(attempts):
-            http = client()
-            try:
-                upstream = await http.request(
-                    scope.get("method", "GET"),
-                    target_url(scope.get("path") or "/", scope.get("query_string") or b""),
-                    headers=forward_headers(scope, scope.get("headers") or []),
-                    content=body,
-                )
-                upstream.content
-                opened = not _served
-                _served = True
-                if opened and isinstance(http, httpx.AsyncClient):
-                    _ensure_ping()
-                return upstream
-            except httpx.HTTPError as exc:
-                last = exc
-                _note(exc)
-                await _release(http)
-    assert last is not None
-    raise last
-
-
 async def asgi_app(scope, receive, send) -> None:
     if scope["type"] != "http":
         await send({"type": "http.response.start", "status": 404, "headers": []})
@@ -223,18 +214,32 @@ async def asgi_app(scope, receive, send) -> None:
         await send({
             "type": "http.response.start",
             "status": 413,
-            "headers": [(b"content-type", b"application/json; charset=utf-8"), (b"content-length", str(len(payload)).encode())],
+            "headers": [
+                (b"content-type", b"application/json; charset=utf-8"),
+                (b"content-length", str(len(payload)).encode()),
+            ],
         })
         await send({"type": "http.response.body", "body": payload})
         return
     try:
-        upstream = await fetch_upstream(scope, body)
-    except httpx.HTTPError:
+        async with _lock():
+            await ensure_server()
+        upstream = await client().request(
+            scope.get("method", "GET"),
+            target_url(scope.get("path") or "/", scope.get("query_string") or b""),
+            headers=forward_headers(scope, scope.get("headers") or []),
+            content=body,
+        )
+    except (httpx.HTTPError, OSError, RuntimeError) as exc:
+        _note(f"mitedj server {type(exc).__name__}")
         payload = b'{"error":"down"}'
         await send({
             "type": "http.response.start",
             "status": 502,
-            "headers": [(b"content-type", b"application/json; charset=utf-8"), (b"content-length", str(len(payload)).encode())],
+            "headers": [
+                (b"content-type", b"application/json; charset=utf-8"),
+                (b"content-length", str(len(payload)).encode()),
+            ],
         })
         await send({"type": "http.response.body", "body": payload})
         return

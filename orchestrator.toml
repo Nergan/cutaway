@@ -517,6 +517,7 @@ directory = "mitedj"
 entrypoint = "mitedj.mitedj"
 prefix = "/mitedj"
 startup = "lazy"
+env_allowlist = ["MONGO_URI", "SESSION_SECRET"]
 
 [projects.mitedj.limits]
 request_rate = 60
@@ -524,22 +525,19 @@ request_bytes = 16384
 response_bytes = 1048576
 max_concurrency = 8
 request_timeout_seconds = 40
-memory_mb = 128
-cpu_percent = 50
-max_processes = 2
+memory_mb = 320
+cpu_percent = 100
+max_processes = 4
 max_connections = 32
-# This machine can hold one socket to the queue. Stopping the worker on
-# idle closes that socket, and the next one from the same container does
-# not connect. Keep the worker for as long as the hub is up.
-idle_timeout_seconds = 0
+idle_timeout_seconds = 900
 
 [projects.mitedj.network]
-allowed_hosts = ["mitedj.makarka7923.workers.dev"]
+allowed_hosts = []
 allow_private = false
-requests_per_minute = 600
+requests_per_minute = 0
 
 [profiles.hf.projects.mitedj.network]
-enforce_allowlist = true
+enforce_allowlist = false
 
 [profiles.hf.projects.formular.env_defaults]
 FORMULAR_MAX_UPLOAD_BYTES = "134217728"

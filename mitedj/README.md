@@ -2,6 +2,6 @@
 
 **[English](README.md)** · **[Русский](README.ru.md)**
 
-This directory is the `/mitedj` route on the main site. It forwards each request to the queue service and tells that service the public prefix, so room links stay under `/mitedj`.
+This directory is the MiteDJ application and the `/mitedj` route on the main site. `server.js` stores the rooms in MongoDB and serves the queue. The Python module starts that program and publishes it at `/mitedj`, so a room opened as `/mitedj/shlapa` stays on this site.
 
-The queue and the MongoDB `rooms` collection live in that service. `https://mitedj.pages.dev` embeds this page.
+`https://mitedj.pages.dev` embeds this page and keeps the room name from its own address. `https://mitedj.onrender.com` only says that the site has moved.
