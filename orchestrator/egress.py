@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 import time
 from collections import deque
 from urllib.parse import urlsplit
@@ -73,18 +74,16 @@ class AllowlistProxy:
             ips = await asyncio.to_thread(public_outbound_ips, host, port)
             self._ips[key] = ips
         start = self._cursor.get(key[0], 0) % len(ips)
-        error: OSError | None = None
-        for offset in range(len(ips)):
-            destination = ips[(start + offset) % len(ips)]
-            try:
-                pair = await asyncio.wait_for(asyncio.open_connection(destination, port), timeout=5)
-            except (OSError, TimeoutError) as exc:
-                error = exc if isinstance(exc, OSError) else OSError("unreachable")
-                continue
-            self._cursor[key[0]] = (start + offset + 1) % len(ips)
-            return pair
-        self._ips.pop(key, None)
-        raise error or OSError("unreachable")
+        destination = ips[start]
+        self._cursor[key[0]] = (start + 1) % len(ips)
+        # One address gets the whole wait. Splitting it left every handshake
+        # shorter than the time this platform needs to open the socket.
+        try:
+            return await asyncio.wait_for(asyncio.open_connection(destination, port), timeout=12)
+        except (OSError, TimeoutError) as exc:
+            sys.stderr.write(f"egress {destination}:{port} {type(exc).__name__}\n")
+            sys.stderr.flush()
+            raise exc if isinstance(exc, OSError) else OSError("unreachable")
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:

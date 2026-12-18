@@ -46,6 +46,34 @@ async def _rotate_addresses() -> None:
     assert order == ["104.21.12.152", "172.67.132.43"]
 
 
+def test_a_failed_dial_moves_to_the_other_address():
+    asyncio.run(_failed_then_the_other_address())
+
+
+async def _failed_then_the_other_address() -> None:
+    order = []
+
+    async def fake_open(destination, port):
+        order.append(destination)
+        if len(order) == 1:
+            raise OSError("unreachable")
+        return None, None
+
+    proxy = AllowlistProxy(("example.com",))
+    proxy._ips[("example.com", 443)] = ["104.21.12.152", "172.67.132.43"]
+    original = asyncio.open_connection
+    asyncio.open_connection = fake_open
+    try:
+        try:
+            await proxy._open("example.com", 443)
+        except OSError:
+            pass
+        await proxy._open("example.com", 443)
+    finally:
+        asyncio.open_connection = original
+    assert order == ["104.21.12.152", "172.67.132.43"]
+
+
 def test_a_client_close_releases_the_tunnel_for_the_next_request():
     asyncio.run(_second_request_after_the_client_closes())
 

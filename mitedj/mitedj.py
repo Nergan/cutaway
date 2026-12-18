@@ -56,7 +56,7 @@ def client() -> httpx.AsyncClient:
     # first one open when we ask it to, so every request reuses that socket.
     if _client is None or _client.is_closed:
         _client = httpx.AsyncClient(
-            timeout=httpx.Timeout(20.0, connect=10.0),
+            timeout=httpx.Timeout(25.0, connect=14.0),
             follow_redirects=False,
             # The pool drops an idle socket after five seconds by default.
             # The next dial then hangs on the site, so this socket stays put.
