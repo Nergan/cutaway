@@ -116,8 +116,23 @@ jobs:
               handle.write(key)
           PY
           chmod 600 /tmp/tangled_mirror
-          ssh-keyscan -H tangled.org >> ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND="ssh -i /tmp/tangled_mirror -o IdentitiesOnly=yes -o BatchMode=yes"
+          # ssh-keyscan gives up after 5 seconds. From GitHub that handshake
+          # sometimes needs longer, and a miss used to end the job with no error.
+          echo "Collecting the Tangled host key."
+          pinned=0
+          for attempt in 1 2 3; do
+            if ssh-keyscan -T 15 -H tangled.org >> ~/.ssh/known_hosts 2>/tmp/tangled-keyscan.txt; then
+              pinned=1
+              break
+            fi
+            echo "ssh-keyscan attempt ${attempt} failed."
+            cat /tmp/tangled-keyscan.txt || true
+            sleep 2
+          done
+          if [ "$pinned" -ne 1 ]; then
+            echo "No pinned host key. The push will accept the key on first connect."
+          fi
+          export GIT_SSH_COMMAND="ssh -i /tmp/tangled_mirror -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20"
           git remote remove tangled 2>/dev/null || true
           git remote add tangled "nargan.tngl.sh@tangled.org:nargan.tngl.sh/${REPO_NAME}"
           git push --prune tangled "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
