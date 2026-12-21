@@ -24,13 +24,12 @@ jobs:
       - name: Mirror repository to Tangled
         env:
           TANGLED_APP_PASSWORD: ${{ secrets.TANGLED_APP_PASSWORD }}
-          TANGLED_SSH_KEY: ${{ secrets.TANGLED_SSH_KEY }}
           REPO_NAME: ${{ github.event.repository.name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          if [ -z "${TANGLED_APP_PASSWORD}" ] || [ -z "${TANGLED_SSH_KEY}" ]; then
-            echo "Secrets TANGLED_APP_PASSWORD and TANGLED_SSH_KEY are required."
+          if [ -z "${TANGLED_APP_PASSWORD}" ]; then
+            echo "Secret TANGLED_APP_PASSWORD is required."
             exit 1
           fi
 
@@ -73,6 +72,10 @@ jobs:
           query = urllib.parse.urlencode({"repo": owner, "collection": "org.tangled.repo.declaration", "rkey": name})
           status, row = call("GET", pds + "/xrpc/com.atproto.repo.getRecord?" + query, token=access)
           if status == 200:
+              repo_did = (row.get("value") or {}).get("repo") or ""
+              if not repo_did:
+                  print("Tangled declaration has no repository id.")
+                  raise SystemExit(1)
               print(f"Tangled project {handle}/{name} already exists.")
           else:
               exp = int(datetime.now(timezone.utc).timestamp()) + 60
@@ -101,40 +104,32 @@ jobs:
                   print(declared.get("error", ""), declared.get("message", ""))
                   raise SystemExit(1)
               print(f"Created Tangled project {handle}/{name}.")
+
+          # The knot rejects a push token that lives longer than 300 seconds.
+          params = {"aud": "did:web:knot1.tangled.sh", "lxm": "org.tangled.git.receivePack", "exp": int(datetime.now(timezone.utc).timestamp()) + 240}
+          service_query = urllib.parse.urlencode(params)
+          status, service = call("GET", pds + "/xrpc/com.atproto.server.getServiceAuth?" + service_query, token=access)
+          if status != 200 or not service.get("token"):
+              print(f"Tangled push token failed with HTTP {status}.")
+              print(service.get("error", ""), service.get("message", ""))
+              raise SystemExit(1)
+          os.umask(0o077)
+          with open("/tmp/tangled_token", "w", encoding="utf-8", newline="\n") as out:
+              out.write(service["token"])
+          os.chmod("/tmp/tangled_token", 0o600)
+          print("Minted a Tangled push token.")
           PY
 
-          mkdir -p ~/.ssh
-          python3 - << 'PY'
-          import os
-          key = os.environ["TANGLED_SSH_KEY"].replace("\r\n", "\n").replace("\r", "\n")
-          if "-----BEGIN " not in key or "PRIVATE KEY-----" not in key:
-              print("The Tangled SSH key secret is not a private key.")
-              raise SystemExit(1)
-          if not key.endswith("\n"):
-              key += "\n"
-          with open("/tmp/tangled_mirror", "w", encoding="utf-8", newline="\n") as handle:
-              handle.write(key)
-          PY
-          chmod 600 /tmp/tangled_mirror
-          # ssh-keyscan gives up after 5 seconds. From GitHub that handshake
-          # sometimes needs longer, and a miss used to end the job with no error.
-          echo "Collecting the Tangled host key."
-          pinned=0
-          for attempt in 1 2 3; do
-            if ssh-keyscan -T 15 -H tangled.org >> ~/.ssh/known_hosts 2>/tmp/tangled-keyscan.txt; then
-              pinned=1
-              break
-            fi
-            echo "ssh-keyscan attempt ${attempt} failed."
-            cat /tmp/tangled-keyscan.txt || true
-            sleep 2
-          done
-          if [ "$pinned" -ne 1 ]; then
-            echo "No pinned host key. The push will accept the key on first connect."
-          fi
-          export GIT_SSH_COMMAND="ssh -i /tmp/tangled_mirror -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20"
-          git remote remove tangled 2>/dev/null || true
-          git remote add tangled "nargan.tngl.sh@tangled.org:nargan.tngl.sh/${REPO_NAME}"
-          git push --prune tangled "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
-          rm -f /tmp/tangled_mirror
+          # GitHub-hosted runners cannot open tangled.org port 22. The knot
+          # accepts the same mirror over HTTPS. The address by repository DID
+          # does not answer, so this pushes by handle and name.
+          cleanup() { rm -f /tmp/tangled_token; }
+          trap cleanup EXIT
+          url="https://knot1.tangled.sh/nargan.tngl.sh/${REPO_NAME}.git"
+          echo "::add-mask::$(cat /tmp/tangled_token)"
+          echo "Pushing nargan.tngl.sh/${REPO_NAME} to knot1.tangled.sh over HTTPS."
+          GIT_TERMINAL_PROMPT=0 git \
+            -c http.version=HTTP/1.1 \
+            -c "http.extraHeader=Authorization: Bearer $(cat /tmp/tangled_token)" \
+            push --prune "$url" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
           echo "Mirrored nargan.tngl.sh/${REPO_NAME}."
