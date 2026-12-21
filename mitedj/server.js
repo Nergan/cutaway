@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 
 const { createLimiter } = require('./lib/limit');
-const { videoMeta, videoLength } = require('./lib/oembed');
+const { videoMeta } = require('./lib/oembed');
 const { normalizeSlug } = require('./lib/slug');
 const { issue, read } = require('./lib/session');
 const { connect } = require('./lib/store');
@@ -545,26 +545,39 @@ async function stateJson(state, req, res, raw) {
   if (!room) return json(res, 404, { error: 'missing' });
   const owner = sessionSlugs(state, req).includes(name.slug);
   if (owner) await state.db.touch(name.slug, room.ownerSeenAt);
-  await ensureSeconds(state.db, room);
+  await ensureDetails(state.db, room);
   return json(res, 200, toClient(room, owner));
 }
 
-async function ensureSeconds(db, room) {
-  const missing = (room.queue || []).filter((item) => VIDEO.test(item.videoId || '') && !(Number(item.seconds) > 0));
+function needsDetail(item) {
+  if (!VIDEO.test(item.videoId || '')) return false;
+  const title = item.title || '';
+  return !title || title === item.videoId || !(Number(item.seconds) > 0);
+}
+
+async function ensureDetails(db, room) {
+  const missing = (room.queue || []).filter(needsDetail);
   if (!missing.length) return;
   const queue = missing.slice();
   const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
     while (queue.length) {
       const item = queue.shift();
-      const seconds = await videoLength(item.videoId);
-      if (!(seconds > 0)) continue;
-      item.seconds = seconds;
-      try { await db.setSeconds(room.slug, item.videoId, seconds); } catch { /* the row may already be gone */ }
+      const meta = await videoMeta(item.videoId);
+      const title = meta.title && meta.title !== item.videoId ? meta.title : '';
+      if (title) {
+        item.title = title;
+        if (meta.author) item.author = meta.author;
+      }
+      if (meta.seconds > 0) item.seconds = meta.seconds;
+      if (!title && !(meta.seconds > 0)) continue;
+      try {
+        await db.setMeta(room.slug, item.videoId, { title, author: meta.author || '', seconds: meta.seconds || 0 });
+      } catch { /* the row may already be gone */ }
     }
   });
   await Promise.race([
     Promise.all(workers),
-    new Promise((resolve) => setTimeout(resolve, 1200)),
+    new Promise((resolve) => setTimeout(resolve, 2500)),
   ]);
 }
 

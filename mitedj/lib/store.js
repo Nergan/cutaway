@@ -181,6 +181,19 @@ async function connect(uri, options = {}) {
       return result.matchedCount === 1;
     },
 
+    async setMeta(slug, videoId, meta) {
+      const set = {};
+      const title = String(meta.title || '').trim();
+      if (title && title !== videoId) set['queue.$.title'] = title.slice(0, 140);
+      const author = String(meta.author || '').trim();
+      if (author) set['queue.$.author'] = author.slice(0, 80);
+      const seconds = Math.round(Number(meta.seconds));
+      if (seconds > 0 && seconds < 86400) set['queue.$.seconds'] = seconds;
+      if (!Object.keys(set).length) return false;
+      const result = await rooms.updateOne({ slug, 'queue.videoId': videoId }, { $set: set });
+      return result.matchedCount === 1;
+    },
+
     async setFrozen(slug, frozen) {
       const result = await rooms.updateOne({ slug }, { $set: { frozen: !!frozen } });
       return result.matchedCount === 1;
