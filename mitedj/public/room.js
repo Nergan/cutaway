@@ -1373,7 +1373,7 @@
     var dying = previewPlayer;
     previewPlayer = null;
     try { if (dying && dying.destroy) dying.destroy(); } catch (err) {}
-    var holder = document.getElementById('yt-preview');
+    var holder = document.getElementById('yt-preview-shell');
     if (holder) holder.remove();
   }
 
@@ -1449,11 +1449,14 @@
       if (seq !== previewSeq || document.activeElement !== urlInput) return;
       dropPreviewPlayer();
       previewTries = 0;
+      var shell = document.createElement('div');
+      shell.id = 'yt-preview-shell';
+      shell.setAttribute('aria-hidden', 'true');
+      shell.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:112px;opacity:0;pointer-events:none;z-index:0';
       var holder = document.createElement('div');
       holder.id = 'yt-preview';
-      holder.setAttribute('aria-hidden', 'true');
-      holder.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:112px;opacity:0;pointer-events:none;z-index:0';
-      document.body.appendChild(holder);
+      shell.appendChild(holder);
+      document.body.appendChild(shell);
       previewPlayer = new YT.Player('yt-preview', {
         host: 'https://www.youtube.com',
         videoId: id,
