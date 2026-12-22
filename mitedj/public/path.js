@@ -17,4 +17,12 @@
     if (prefix && path.indexOf(prefix) === 0) path = path.slice(prefix.length);
     return decodeURIComponent(path.replace(/^\//, ''));
   };
+
+  if (window.parent !== window) {
+    var slug = window.mitedjSlug();
+    var path = slug ? '/' + encodeURIComponent(slug) : '/';
+    try {
+      window.parent.postMessage({ source: 'mitedj', path: path }, '*');
+    } catch (err) {}
+  }
 })();

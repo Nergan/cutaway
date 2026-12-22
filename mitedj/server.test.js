@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { handleFetch, publicPrefix } = require('./server');
+const { handleFetch, publicPrefix, cookieHeader } = require('./server');
 
 test('only the site prefix is accepted', () => {
   assert.equal(publicPrefix('/mitedj'), '/mitedj');
@@ -40,4 +40,27 @@ test('health answers without a database', async () => {
   const response = await handleFetch(new Request('https://worker.test/healthz'), {});
   assert.equal(response.status, 200);
   assert.equal(await response.text(), 'ok');
+});
+
+test('owner cookies stay first-party and also work inside the pages frame', () => {
+  const cookies = cookieHeader(
+    { secret: 'session-secret-for-tests' },
+    { headers: { 'x-forwarded-proto': 'https', 'x-mitedj-prefix': '/mitedj' } },
+    ['shlapa'],
+  );
+  assert.equal(cookies.length, 2);
+  assert.match(cookies[0], /SameSite=Lax/);
+  assert.match(cookies[0], /Path=\/mitedj/);
+  assert.match(cookies[0], /Secure/);
+  assert.match(cookies[1], /SameSite=None/);
+  assert.match(cookies[1], /Secure/);
+  assert.match(cookies[1], /Partitioned/);
+  assert.match(cookies[1], /Path=\/mitedj/);
+});
+
+test('the path script tells the parent frame which room is open', async () => {
+  const response = await handleFetch(new Request('https://worker.test/path.js'), {});
+  const script = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(script, /postMessage\(\{ source: 'mitedj', path: path \}/);
 });

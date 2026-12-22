@@ -387,15 +387,14 @@ function sessionSlugs(state, req) {
 
 function cookieHeader(state, req, slugs) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
-  const parts = [
-    `mitedj=${issue(state.secret, slugs)}`,
-    'HttpOnly',
-    'SameSite=Lax',
-    `Path=${publicPrefix(req.headers['x-mitedj-prefix']) || '/'}`,
-    'Max-Age=15552000',
-  ];
-  if (proto === 'https') parts.push('Secure');
-  return parts.join('; ');
+  const path = publicPrefix(req.headers['x-mitedj-prefix']) || '/';
+  const value = issue(state.secret, slugs);
+  const base = [`mitedj=${value}`, 'HttpOnly', `Path=${path}`, 'Max-Age=15552000'];
+  const firstParty = base.concat(['SameSite=Lax']);
+  if (proto === 'https') firstParty.push('Secure');
+  // pages.dev embeds this app in a cross-site frame, where Lax cookies are dropped.
+  const framed = base.concat(['SameSite=None', 'Secure', 'Partitioned']);
+  return [firstParty.join('; '), framed.join('; ')];
 }
 
 function grant(slugs, slug) {
@@ -802,6 +801,10 @@ function responseHeaders(headers) {
   if (!headers) return out;
   for (const [key, value] of Object.entries(headers)) {
     if (value == null) continue;
+    if (key.toLowerCase() === 'set-cookie') {
+      for (const item of Array.isArray(value) ? value : [value]) out.append('set-cookie', String(item));
+      continue;
+    }
     out.set(key, String(value));
   }
   return out;
@@ -849,4 +852,4 @@ if (require.main === module) {
   else start();
 }
 
-module.exports = { handleFetch, publicPrefix };
+module.exports = { handleFetch, publicPrefix, cookieHeader };
