@@ -203,6 +203,8 @@ ${dockButton('dock-bottom', 'bottom')}
 <div class="side-controls">
 <p id="paused" hidden>The queue is paused. New videos are not accepted.</p>
 <form id="order" method="post" action="${base}">
+<div id="order-preview" class="order-float" hidden></div>
+<p id="order-error" class="err order-float" hidden></p>
 <div class="order-fields">
 <input name="url" placeholder="YouTube link" spellcheck="false" autocomplete="off" required>
 <input name="note" maxlength="80" placeholder="Name or message" autocomplete="off">
@@ -210,7 +212,6 @@ ${dockButton('dock-bottom', 'bottom')}
 <button type="submit" data-tip="Order" aria-label="Order">
 <svg class="order-plus" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
 </button>
-<p id="order-error" class="err"></p>
 </form>
 <div id="owner" hidden>
 <button type="button" id="freeze" class="switch" aria-pressed="false" data-tip="Pause the queue" aria-label="Pause the queue">
@@ -450,6 +451,26 @@ async function enterRoom(state, req, res, ip) {
   return json(res, 200, { slug: name.slug }, cookieHeader(state, req, grant(sessionSlugs(state, req), name.slug)));
 }
 
+async function previewVideo(state, req, res, ip) {
+  if (!state.allow(`preview:${ip}`, 40, 10 * 60 * 1000)) return json(res, 429, { error: 'rate' });
+  let url = '';
+  try {
+    url = new URL(req.url, 'http://127.0.0.1').searchParams.get('url') || '';
+  } catch {
+    url = '';
+  }
+  const videoId = youtubeId(url);
+  if (!videoId) return json(res, 400, { error: 'invalid' });
+  const meta = await videoMeta(videoId);
+  if (meta.missing) return json(res, 404, { error: 'absent' });
+  return json(res, 200, {
+    videoId,
+    title: meta.title && meta.title !== videoId ? meta.title : '',
+    author: meta.author || '',
+    seconds: meta.seconds || 0,
+  });
+}
+
 async function orderVideo(state, req, res, ip, slug, reply = json) {
   if (!state.allow(`order:${ip}`, 40, 10 * 60 * 1000)) return reply(res, 429, { error: 'rate' });
   if (!state.db) return reply(res, 503, { error: 'down' });
@@ -458,7 +479,7 @@ async function orderVideo(state, req, res, ip, slug, reply = json) {
   if (!videoId) return reply(res, 400, { error: 'invalid' });
   const result = await state.db.order(slug, videoId, cleanNote(body.note), () => videoMeta(videoId));
   if (!result.error) return reply(res, 200, { ok: true, repeat: !!result.repeat });
-  const status = result.error === 'missing' ? 404 : result.error === 'frozen' ? 423 : 409;
+  const status = result.error === 'missing' || result.error === 'absent' ? 404 : result.error === 'frozen' ? 423 : 409;
   return reply(res, status, { error: result.error });
 }
 
@@ -561,10 +582,12 @@ async function fillDetails(db, room) {
   const missing = (room.queue || []).filter(needsDetail);
   if (!missing.length) return;
   const queue = missing.slice();
+  const found = [];
   const workers = Array.from({ length: Math.min(2, queue.length) }, async () => {
     while (queue.length) {
       const item = queue.shift();
       const meta = await videoMeta(item.videoId);
+      if (meta.missing) continue;
       const title = meta.title && meta.title !== item.videoId ? meta.title : '';
       if (title) {
         item.title = title;
@@ -572,12 +595,14 @@ async function fillDetails(db, room) {
       }
       if (meta.seconds > 0) item.seconds = meta.seconds;
       if (!title && !(meta.seconds > 0)) continue;
-      try {
-        await db.setMeta(room.slug, item.videoId, { title, author: meta.author || '', seconds: meta.seconds || 0 });
-      } catch { /* the row may already be gone */ }
+      found.push({ videoId: item.videoId, title, author: meta.author || '', seconds: meta.seconds || 0 });
     }
   });
   await Promise.all(workers);
+  if (!found.length) return;
+  try {
+    await db.setMetaMany(room.slug, found);
+  } catch { /* a row may already be gone */ }
 }
 
 async function ensureDetails(db, room) {
@@ -622,6 +647,7 @@ async function handle(state, req, res) {
   }
   if (req.method === 'GET' && lookupFile(pathname)) return file(res, lookupFile(pathname));
   if (req.method === 'GET' && pathname === '/') return html(res, 200, homeHtml(publicPrefix(req.headers['x-mitedj-prefix'])));
+  if (req.method === 'GET' && pathname === '/api/preview') return previewVideo(state, req, res, clientIp(req));
 
   const orders = pathname.match(/^\/api\/rooms\/([^/]+)\/orders$/);
   if (orders && (req.method === 'POST' || req.method === 'OPTIONS')) {

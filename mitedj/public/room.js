@@ -12,6 +12,7 @@
     invalid: 'Paste a YouTube video link. A playlist link counts only when it points at one video.',
     rate: 'Too many orders. Wait a moment.',
     missing: 'This room is gone.',
+    absent: 'This video does not exist.',
     down: 'The room store is down. Try again in a moment.',
     origin: 'Reload the page and try again.',
     owner: 'Enter this room from the home page with its password.',
@@ -25,6 +26,9 @@
   var noteInput = orderForm.elements.note;
   var orderBtn = orderForm.querySelector('button');
   var errorEl = document.getElementById('order-error');
+  var previewEl = document.getElementById('order-preview');
+  var previewTimer = 0;
+  var previewSeq = 0;
   var paused = document.getElementById('paused');
   var ownerBar = document.getElementById('owner');
   var freezeBtn = document.getElementById('freeze');
@@ -1334,6 +1338,105 @@
       if (!stopped) setTimeout(loop, 3000);
     });
   }
+
+  function linkId(value) {
+    var raw = String(value || '').trim();
+    if (VIDEO.test(raw)) return raw;
+    var url;
+    try { url = new URL(raw); } catch (err) { return ''; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    var host = url.hostname.replace(/^www\./, '').toLowerCase();
+    if (host === 'youtu.be') {
+      var shortId = (url.pathname.split('/').filter(Boolean)[0] || '').split('&')[0];
+      return VIDEO.test(shortId) ? shortId : '';
+    }
+    if (host !== 'youtube.com' && host !== 'm.youtube.com' && host !== 'music.youtube.com' && host !== 'youtube-nocookie.com') return '';
+    var queryId = url.searchParams.get('v') || '';
+    if (VIDEO.test(queryId)) return queryId;
+    var parts = url.pathname.split('/').filter(Boolean);
+    for (var i = 0; i < parts.length; i += 1) {
+      if ((parts[i] === 'embed' || parts[i] === 'shorts' || parts[i] === 'live' || parts[i] === 'v') && VIDEO.test(parts[i + 1] || '')) return parts[i + 1];
+    }
+    return '';
+  }
+
+  function hidePreview() {
+    previewSeq += 1;
+    previewEl.hidden = true;
+    previewEl.textContent = '';
+    orderForm.classList.remove('previewing');
+  }
+
+  function showPreviewCard(id, data, missing) {
+    previewEl.textContent = '';
+    var wrap = document.createElement('div');
+    wrap.className = 'thumb-wrap';
+    if (!missing) {
+      var img = document.createElement('img');
+      img.className = 'thumb';
+      img.alt = '';
+      img.src = 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg';
+      wrap.appendChild(img);
+      var label = formatClock(data && data.seconds);
+      if (label) {
+        var time = document.createElement('span');
+        time.className = 'time';
+        time.textContent = label;
+        wrap.appendChild(time);
+      }
+    }
+    var meta = document.createElement('div');
+    meta.className = 'meta';
+    var title = document.createElement('div');
+    title.className = missing ? 'title preview-miss' : 'title';
+    title.textContent = missing ? 'This video does not exist.' : ((data && data.title) || id);
+    meta.appendChild(title);
+    if (!missing && data && data.author) {
+      var sub = document.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = data.author;
+      meta.appendChild(sub);
+    }
+    if (!missing) previewEl.appendChild(wrap);
+    previewEl.appendChild(meta);
+    previewEl.hidden = false;
+    orderForm.classList.add('previewing');
+  }
+
+  function refreshPreview() {
+    var active = document.activeElement === urlInput;
+    var id = linkId(urlInput.value);
+    if (!active || !id) {
+      hidePreview();
+      return;
+    }
+    var seq = ++previewSeq;
+    showPreviewCard(id, { title: id, author: '', seconds: 0 }, false);
+    fetch(window.mitedjPath ? window.mitedjPath('/api/preview?url=' + encodeURIComponent(urlInput.value)) : '/api/preview?url=' + encodeURIComponent(urlInput.value), {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (seq !== previewSeq || document.activeElement !== urlInput) return;
+        if (response.status === 404 || data.error === 'absent') {
+          showPreviewCard(id, null, true);
+          return;
+        }
+        if (!response.ok) return;
+        showPreviewCard(id, data, false);
+      });
+    }).catch(function () {});
+  }
+
+  urlInput.addEventListener('focus', refreshPreview);
+  urlInput.addEventListener('input', function () {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(refreshPreview, 250);
+  });
+  urlInput.addEventListener('blur', function () {
+    clearTimeout(previewTimer);
+    hidePreview();
+  });
 
   orderForm.addEventListener('submit', function (event) {
     event.preventDefault();

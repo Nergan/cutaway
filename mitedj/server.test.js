@@ -30,6 +30,12 @@ test('a foreign prefix does not rewrite the home page', async () => {
   assert.match(html, /<base href="\/">/);
 });
 
+test('preview rejects a link that is not one video', async () => {
+  const response = await handleFetch(new Request('https://worker.test/api/preview?url=https://www.youtube.com/playlist?list=PLtest'), {});
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: 'invalid' });
+});
+
 test('health answers without a database', async () => {
   const response = await handleFetch(new Request('https://worker.test/healthz'), {});
   assert.equal(response.status, 200);

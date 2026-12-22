@@ -9,17 +9,32 @@ function cachedDetail(id) {
   const hit = detailCache.get(id);
   if (!hit) return null;
   if (Date.now() - hit.at < 60000) return hit;
+  if (hit.missing) return null;
   if (hit.title && hit.title !== id && hit.seconds > 0) return hit;
   return null;
+}
+
+function packed(id, chosen, missing) {
+  return {
+    title: chosen.title || id,
+    author: chosen.author || '',
+    seconds: chosen.seconds || 0,
+    missing: !!missing,
+  };
 }
 
 function watchUrl(id) {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
+function absentStatus(status) {
+  return status === 400 || status === 404;
+}
+
 async function readCatalog(response) {
   if (!response || !response.ok) return null;
   const data = await response.json();
+  if (data && data.error) return null;
   const title = clean(data.title, 140);
   const author = clean(data.author_name || data.author, 80);
   if (!title && !author) return null;
@@ -35,6 +50,7 @@ async function fromOembed(id) {
         'User-Agent': 'Mozilla/5.0',
       },
     });
+    if (absentStatus(response.status)) return { absent: true };
     return await readCatalog(response);
   } catch {
     return null;
@@ -47,7 +63,14 @@ async function fromNoembed(id) {
       signal: AbortSignal.timeout(4000),
       headers: { Accept: 'application/json' },
     });
-    return await readCatalog(response);
+    if (absentStatus(response.status)) return { absent: true };
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (data && data.error) return { absent: true };
+    const title = clean(data.title, 140);
+    const author = clean(data.author_name || data.author, 80);
+    if (!title && !author) return null;
+    return { title, author, seconds: 0 };
   } catch {
     return null;
   }
@@ -94,23 +117,29 @@ function choose(parts) {
 
 async function lookup(id) {
   const parts = [];
-  parts.push(await fromOembed(id));
+  const oembed = await fromOembed(id);
+  if (oembed && !oembed.absent) parts.push(oembed);
   let chosen = choose(parts);
   if (!chosen.title || !(chosen.seconds > 0)) {
-    parts.push(await fromPlayer(id));
+    const player = await fromPlayer(id);
+    if (player) parts.push(player);
     chosen = choose(parts);
   }
+  let noembed = null;
   if (!chosen.title || !(chosen.seconds > 0)) {
-    parts.push(await fromNoembed(id));
+    noembed = await fromNoembed(id);
+    if (noembed && !noembed.absent) parts.push(noembed);
     chosen = choose(parts);
   }
-  detailCache.set(id, { ...chosen, at: Date.now() });
-  return { title: chosen.title || id, author: chosen.author, seconds: chosen.seconds };
+  const missing = !chosen.title && !!(oembed && oembed.absent) && !!(noembed && noembed.absent);
+  const result = packed(id, chosen, missing);
+  detailCache.set(id, { ...result, at: Date.now() });
+  return result;
 }
 
 async function videoMeta(id) {
   const hit = cachedDetail(id);
-  if (hit) return { title: hit.title || id, author: hit.author || '', seconds: hit.seconds || 0 };
+  if (hit) return packed(id, hit, hit.missing);
   const pending = inflight.get(id);
   if (pending) return pending;
   const next = lookup(id).finally(() => {

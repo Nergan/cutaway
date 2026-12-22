@@ -76,6 +76,7 @@ async function connect(uri, options = {}) {
       const watched = Array.isArray(room.watched) ? room.watched : [];
       const repeat = seen.includes(videoId);
       const meta = await lookup();
+      if (meta.missing) return { error: 'absent' };
       const item = { videoId, title: meta.title || videoId };
       if (meta.author) item.author = meta.author;
       if (meta.seconds > 0) item.seconds = meta.seconds;
@@ -182,16 +183,32 @@ async function connect(uri, options = {}) {
     },
 
     async setMeta(slug, videoId, meta) {
-      const set = {};
-      const title = String(meta.title || '').trim();
-      if (title && title !== videoId) set['queue.$.title'] = title.slice(0, 140);
-      const author = String(meta.author || '').trim();
-      if (author) set['queue.$.author'] = author.slice(0, 80);
-      const seconds = Math.round(Number(meta.seconds));
-      if (seconds > 0 && seconds < 86400) set['queue.$.seconds'] = seconds;
-      if (!Object.keys(set).length) return false;
-      const result = await rooms.updateOne({ slug, 'queue.videoId': videoId }, { $set: set });
-      return result.matchedCount === 1;
+      return this.setMetaMany(slug, [{ videoId, ...meta }]);
+    },
+
+    async setMetaMany(slug, updates) {
+      const ops = [];
+      for (const meta of updates || []) {
+        const videoId = meta && meta.videoId;
+        if (!videoId) continue;
+        const set = {};
+        const title = String(meta.title || '').trim();
+        if (title && title !== videoId) set['queue.$.title'] = title.slice(0, 140);
+        const author = String(meta.author || '').trim();
+        if (author) set['queue.$.author'] = author.slice(0, 80);
+        const seconds = Math.round(Number(meta.seconds));
+        if (seconds > 0 && seconds < 86400) set['queue.$.seconds'] = seconds;
+        if (!Object.keys(set).length) continue;
+        ops.push({
+          updateOne: {
+            filter: { slug, 'queue.videoId': videoId },
+            update: { $set: set },
+          },
+        });
+      }
+      if (!ops.length) return false;
+      await rooms.bulkWrite(ops, { ordered: false });
+      return true;
     },
 
     async setFrozen(slug, frozen) {

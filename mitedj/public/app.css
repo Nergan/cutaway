@@ -142,7 +142,7 @@ html[data-dock="bottom"] #order {
 html[data-dock="bottom"] .order-fields { flex-direction: row; flex: 1; min-width: 0; gap: 6px; }
 html[data-dock="bottom"] #order input { flex: 1; width: auto; min-width: 0; padding: 4px 8px; }
 html[data-dock="bottom"] #order button[type="submit"] { width: 36px; height: 32px; flex: none; }
-html[data-dock="bottom"] #order-error { flex: 1 0 100%; }
+html[data-dock="bottom"] #order { position: relative; }
 html[data-dock="bottom"] #owner { flex: none; width: auto; gap: 6px; }
 html[data-dock="bottom"] #owner .switch,
 html[data-dock="bottom"] #owner #clear-queue,
@@ -166,7 +166,23 @@ html[data-dock="bottom"] .film-bar {
 html[data-dock="bottom"] .item,
 html[data-dock="bottom"] .slot { width: 280px; flex: none; }
 #paused, #order, #owner { border-top: 1px solid var(--line); padding: 10px; }
-#order { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 8px; align-items: stretch; }
+#order { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 8px; align-items: stretch; position: relative; }
+.order-float {
+  position: absolute; left: 0; right: 42px; bottom: calc(100% + 6px); z-index: 8;
+  max-width: 100%; padding: 8px; border-radius: 12px;
+  border: 1px solid rgba(232, 160, 90, 0.45);
+  background: rgba(36, 28, 23, 0.78); color: var(--fg);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+html[data-dock="bottom"] .order-float { right: 0; }
+#order-preview { display: flex; gap: 8px; align-items: center; }
+#order-preview .thumb-wrap { width: 96px; height: 54px; }
+#order-preview .meta { padding-right: 0; }
+#order-preview .preview-miss { color: var(--danger); }
+#order.previewing input[name="url"] { opacity: 0.55; }
+#order-error.order-float { margin: 0; }
+#order-preview:not([hidden]) ~ #order-error:not([hidden]) { bottom: calc(100% + 78px); }
 .order-fields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 #order button[type="submit"] { width: 100%; padding: 0; display: grid; place-items: center; align-self: stretch; }
 #order button.busy { cursor: progress; }
