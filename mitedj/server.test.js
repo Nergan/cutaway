@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { handleFetch, publicPrefix, cookieHeader } = require('./server');
+const { handleFetch, publicPrefix, cookieHeader, sameOrigin } = require('./server');
 
 test('only the site prefix is accepted', () => {
   assert.equal(publicPrefix('/mitedj'), '/mitedj');
@@ -63,4 +63,29 @@ test('the path script tells the parent frame which room is open', async () => {
   const script = await response.text();
   assert.equal(response.status, 200);
   assert.match(script, /postMessage\(\{ source: 'mitedj', path: path \}/);
+});
+
+test('HEAD answers the same pages as GET', async () => {
+  const home = await handleFetch(new Request('https://worker.test/', { method: 'HEAD' }), {});
+  assert.equal(home.status, 200);
+  assert.equal(await home.text(), '');
+  const health = await handleFetch(new Request('https://worker.test/healthz', { method: 'HEAD' }), {});
+  assert.equal(health.status, 200);
+  assert.equal(await health.text(), '');
+});
+
+test('a published mirror may post to the queue', () => {
+  assert.equal(sameOrigin({ headers: { origin: 'https://nergan.github.io', host: 'nargan-projects.hf.space' } }), true);
+  assert.equal(sameOrigin({ headers: { origin: 'https://nargan.tngl.sh', host: 'nargan-projects.hf.space' } }), true);
+  assert.equal(sameOrigin({ headers: { origin: 'https://naragan.gitlab.io', host: 'nargan-projects.hf.space' } }), true);
+  assert.equal(sameOrigin({ headers: { origin: 'https://evil.example', host: 'nargan-projects.hf.space' } }), false);
+});
+
+test('the room script starts on the first unwatched video', async () => {
+  const response = await handleFetch(new Request('https://worker.test/room.js'), {});
+  const script = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(script, /function startVideoId\(\)/);
+  assert.match(script, /if \(!items\[i\]\.watched\) return items\[i\]\.videoId;/);
+  assert.doesNotMatch(script, /videoAfterLastWatched/);
 });

@@ -9,6 +9,17 @@ const { youtubeId } = require('./lib/youtube');
 
 const VIDEO = /^[a-zA-Z0-9_-]{11}$/;
 const HOUR = 60 * 60 * 1000;
+const MIRROR_HOSTS = new Set([
+  'nargan-projects.hf.space',
+  'huggingface.co',
+  'nargan.onrender.com',
+  'nargan.vercel.app',
+  'nergan.github.io',
+  'naragan.gitlab.io',
+  'nargan.pages.dev',
+  'mitedj.pages.dev',
+  'nargan.tngl.sh',
+]);
 
 const SECURITY = {
   'X-Content-Type-Options': 'nosniff',
@@ -354,7 +365,7 @@ function sameOrigin(req) {
   let host;
   try { host = new URL(origin).host; } catch { return false; }
   const expected = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-  return host === expected;
+  return host === expected || MIRROR_HOSTS.has(host);
 }
 
 function clientIp(req) {
@@ -636,6 +647,11 @@ async function roomPage(state, req, res, raw) {
 }
 
 async function handle(state, req, res) {
+  if (req.method === 'HEAD') {
+    const end = res.end.bind(res);
+    res.end = () => end();
+    req.method = 'GET';
+  }
   const pathname = pathnameOf(req);
   if (!pathname) return text(res, 400, 'Bad path');
   if (req.method === 'GET' && pathname === '/healthz') return text(res, 200, 'ok');
@@ -703,7 +719,7 @@ async function connectLoop(state, uri) {
 
 function start() {
   const http = require('http');
-  const uri = (process.env.MONGO_URI || '').trim();
+  const uri = (process.env.MONGO_URI || process.env.MONGODB_URI || '').trim();
   const secret = (process.env.SESSION_SECRET || '').trim();
   if (!uri || secret.length < 16) {
     console.error('MONGO_URI and SESSION_SECRET are required');
@@ -740,7 +756,7 @@ let workerState = null;
 let workerConnect = null;
 
 async function workerReady(env) {
-  const uri = String((env && env.MONGO_URI) || '').trim();
+  const uri = String((env && (env.MONGO_URI || env.MONGODB_URI)) || '').trim();
   const secret = String((env && env.SESSION_SECRET) || '').trim();
   if (!workerState) workerState = { db: null, secret: '', allow: createLimiter() };
   if (secret.length >= 16) workerState.secret = secret;
@@ -852,4 +868,4 @@ if (require.main === module) {
   else start();
 }
 
-module.exports = { handleFetch, publicPrefix, cookieHeader };
+module.exports = { handleFetch, publicPrefix, cookieHeader, sameOrigin };

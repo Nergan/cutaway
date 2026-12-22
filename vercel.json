@@ -2,7 +2,24 @@
   "framework": null,
   "buildCommand": "",
   "installCommand": "",
+  "trailingSlash": false,
   "rewrites": [
+    {
+      "source": "/mitedj",
+      "destination": "https://nargan-projects.hf.space/mitedj/"
+    },
+    {
+      "source": "/mitedj/",
+      "destination": "https://nargan-projects.hf.space/mitedj/"
+    },
+    {
+      "source": "/mitedj/:path*",
+      "destination": "https://nargan-projects.hf.space/mitedj/:path*"
+    },
+    {
+      "source": "/:path*/",
+      "destination": "https://nargan-projects.hf.space/:path*/"
+    },
     {
       "source": "/:path*",
       "destination": "https://nargan-projects.hf.space/:path*"

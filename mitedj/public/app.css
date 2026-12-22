@@ -125,6 +125,7 @@ html[data-dock="bottom"] .resizer {
 }
 .resizer:hover, .resizer.drag { background: var(--accent); }
 #list {
+  position: relative;
   flex: 1; min-height: 0; padding: 6px 6px 56px; display: flex; flex-direction: column; gap: 6px;
   overflow-x: hidden; overflow-y: scroll;
 }
@@ -223,7 +224,8 @@ body.queue-paused #order { opacity: 0.55; }
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
 }
 .slot {
-  flex: none; min-height: 68px; border-radius: 12px; border: 2px dashed var(--accent);
+  position: absolute; z-index: 2; flex: none; min-height: 68px; pointer-events: none;
+  border-radius: 12px; border: 2px dashed var(--accent);
   background: rgba(232, 160, 90, 0.12);
 }
 .item.enter { animation: mite-in .2s ease; }

@@ -517,7 +517,7 @@ directory = "mitedj"
 entrypoint = "mitedj.mitedj"
 prefix = "/mitedj"
 startup = "lazy"
-env_allowlist = ["MONGO_URI", "SESSION_SECRET"]
+env_allowlist = ["MONGO_URI", "MONGODB_URI", "SESSION_SECRET"]
 
 [projects.mitedj.limits]
 request_rate = 60

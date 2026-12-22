@@ -79,9 +79,6 @@ another/edge/tmp/
 *.pem
 *.key
 
-### Deployment ###
-vercel.json
-
 ### Project Management & Documentation ###
 context.md
 roadmap.txt

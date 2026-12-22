@@ -84,6 +84,7 @@ async function fromPlayerClient(id, clientName, clientVersion) {
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'Mozilla/5.0',
+        Cookie: 'CONSENT=YES+1',
       },
       body: JSON.stringify({
         videoId: id,

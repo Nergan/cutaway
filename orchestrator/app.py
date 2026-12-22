@@ -6,6 +6,7 @@ import logging
 import os
 import re
 from collections import OrderedDict
+from urllib.parse import urlparse
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -62,6 +63,50 @@ class ReverseProxySchemeMiddleware:
                     scope["scheme"] = value.decode("latin1")
                     break
         await self.app(scope, receive, send)
+
+
+_RELATIVE_REDIRECT_HOSTS = {
+    "nargan-projects.hf.space",
+    "nargan.onrender.com",
+    "nargan.vercel.app",
+}
+
+
+class RelativeRedirectMiddleware:
+    """Keep slash redirects on the mirror that received the request."""
+
+    def __init__(self, app: Any):
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request_hosts = set(_RELATIVE_REDIRECT_HOSTS)
+        for key, value in scope.get("headers", []):
+            if key.lower() in (b"host", b"x-forwarded-host"):
+                host = value.decode("latin-1").split(",")[0].strip()
+                if host:
+                    request_hosts.add(host)
+
+        async def send_wrapper(message: dict[str, Any]) -> None:
+            if message["type"] == "http.response.start" and message.get("status") in (301, 302, 303, 307, 308):
+                headers = []
+                for key, value in message.get("headers", []):
+                    if key.lower() == b"location":
+                        location = value.decode("latin-1")
+                        parsed = urlparse(location)
+                        if parsed.scheme and parsed.netloc in request_hosts:
+                            relative = parsed.path or "/"
+                            if parsed.query:
+                                relative += "?" + parsed.query
+                            value = relative.encode("latin-1")
+                    headers.append((key, value))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
 
 
 class LRUSet:
@@ -164,6 +209,7 @@ def create_hub_app(config: RuntimeConfig = CONFIG) -> FastAPI:
     app.state.runtime_config = config
     app.state.project_supervisor = supervisor
     app.add_middleware(ReverseProxySchemeMiddleware)
+    app.add_middleware(RelativeRedirectMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],

@@ -225,12 +225,32 @@
     }
     if (after) {
       var next = row.nextElementSibling;
-      if (next === slot) return;
-      if (next) list.insertBefore(slot, next);
-      else list.appendChild(slot);
+      if (next !== slot) {
+        if (next) list.insertBefore(slot, next);
+        else list.appendChild(slot);
+      }
     } else if (row.previousElementSibling !== slot) {
       list.insertBefore(slot, row);
     }
+    placeSlotBox(slot, row, after);
+  }
+
+  function placeSlotBox(slot, row, after) {
+    var rect = row.getBoundingClientRect();
+    var box = list.getBoundingClientRect();
+    var horizontal = dock() === 'bottom';
+    slot.style.height = rect.height + 'px';
+    if (horizontal) {
+      slot.style.top = (rect.top - box.top + list.scrollTop) + 'px';
+      slot.style.width = rect.width + 'px';
+      slot.style.right = 'auto';
+      slot.style.left = ((after ? rect.right : rect.left - rect.width) - box.left + list.scrollLeft) + 'px';
+      return;
+    }
+    slot.style.left = '6px';
+    slot.style.right = '6px';
+    slot.style.width = 'auto';
+    slot.style.top = ((after ? rect.bottom : rect.top - rect.height) - box.top + list.scrollTop) + 'px';
   }
 
   function slotIndex(id) {
@@ -1050,13 +1070,11 @@
     syncFilmBar();
   }
 
-  function videoAfterLastWatched() {
-    var last = -1;
+  function startVideoId() {
     for (var i = 0; i < items.length; i += 1) {
-      if (items[i].watched) last = i;
+      if (!items[i].watched) return items[i].videoId;
     }
-    if (last < 0) return '';
-    return (items[last + 1] || items[last]).videoId;
+    return items.length ? items[0].videoId : '';
   }
 
   function syncPlayback() {
@@ -1067,7 +1085,7 @@
     }
     if (!started) {
       started = true;
-      show(videoAfterLastWatched() || items[0].videoId);
+      show(startVideoId());
       return;
     }
     if (currentId && items.some(function (item) { return item.videoId === currentId; })) {
