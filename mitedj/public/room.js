@@ -27,6 +27,10 @@
   var orderBtn = orderForm.querySelector('button');
   var errorEl = document.getElementById('order-error');
   var previewEl = document.getElementById('order-preview');
+  function setOrderError(text) {
+    errorEl.textContent = text || '';
+    errorEl.hidden = !text;
+  }
   var previewTimer = 0;
   var previewSeq = 0;
   var paused = document.getElementById('paused');
@@ -1117,12 +1121,12 @@
     refreshEyes();
     post('/api/rooms/' + encodeURIComponent(slug) + '/queue/' + encodeURIComponent(id) + '/forget', {}).then(function (result) {
       if (!result.ok) {
-        errorEl.textContent = orderMessages[result.data.error] || 'Could not clear that mark.';
+        setOrderError(orderMessages[result.data.error] || 'Could not clear that mark.');
         return poll();
       }
       return poll();
     }).catch(function () {
-      errorEl.textContent = orderMessages.down;
+      setOrderError(orderMessages.down);
     });
   }
 
@@ -1148,14 +1152,14 @@
       if (!result.ok) {
         delete pendingDelete[id];
         skipHold = false;
-        errorEl.textContent = orderMessages[result.data.error] || 'Could not skip that video.';
+        setOrderError(orderMessages[result.data.error] || 'Could not skip that video.');
         show(id);
       }
       return poll();
     }).catch(function () {
       delete pendingDelete[id];
       skipHold = false;
-      errorEl.textContent = orderMessages.down;
+      setOrderError(orderMessages.down);
       show(id);
     });
   }
@@ -1261,12 +1265,12 @@
     event.stopPropagation();
     post('/api/rooms/' + encodeURIComponent(slug) + '/queue/' + encodeURIComponent(id) + '/delete').then(function (result) {
       if (!result.ok) {
-        errorEl.textContent = orderMessages[result.data.error] || 'Could not remove that video.';
+        setOrderError(orderMessages[result.data.error] || 'Could not remove that video.');
         return;
       }
       return poll();
     }).catch(function () {
-      errorEl.textContent = orderMessages.down;
+      setOrderError(orderMessages.down);
     });
   }
 
@@ -1280,10 +1284,10 @@
     rendered = '';
     renderList();
     post('/api/rooms/' + encodeURIComponent(slug) + '/queue/' + encodeURIComponent(id) + '/move', { index: index }).then(function (result) {
-      if (!result.ok) errorEl.textContent = orderMessages[result.data.error] || 'Could not move that video.';
+      if (!result.ok) setOrderError(orderMessages[result.data.error] || 'Could not move that video.');
       return poll();
     }).catch(function () {
-      errorEl.textContent = orderMessages.down;
+      setOrderError(orderMessages.down);
     });
   }
 
@@ -1441,7 +1445,7 @@
   orderForm.addEventListener('submit', function (event) {
     event.preventDefault();
     if (orderBtn.disabled || orderBtn.classList.contains('busy')) return;
-    errorEl.textContent = '';
+    setOrderError('');
     orderBtn.classList.add('busy');
     orderBtn.disabled = true;
     orderBtn.setAttribute('aria-busy', 'true');
@@ -1450,13 +1454,13 @@
       note: noteInput.value,
     }).then(function (result) {
       if (!result.ok) {
-        errorEl.textContent = orderMessages[result.data.error] || 'Could not order that video.';
+        setOrderError(orderMessages[result.data.error] || 'Could not order that video.');
         return;
       }
       urlInput.value = '';
       return poll();
     }).catch(function () {
-      errorEl.textContent = orderMessages.down;
+      setOrderError(orderMessages.down);
     }).then(function () {
       orderBtn.classList.remove('busy');
       orderBtn.removeAttribute('aria-busy');
@@ -1466,35 +1470,35 @@
 
   freezeBtn.addEventListener('click', function () {
     var next = freezeBtn.getAttribute('aria-pressed') !== 'true';
-    errorEl.textContent = '';
+    setOrderError('');
     document.body.classList.toggle('queue-paused', next);
     setFreeze(next);
     post('/api/rooms/' + encodeURIComponent(slug) + '/freeze', { frozen: next }).then(function (result) {
       if (!result.ok) {
         document.body.classList.toggle('queue-paused', frozen);
         setFreeze(frozen);
-        errorEl.textContent = orderMessages[result.data.error] || 'Could not change the queue.';
+        setOrderError(orderMessages[result.data.error] || 'Could not change the queue.');
         return;
       }
       return poll();
     }).catch(function () {
       document.body.classList.toggle('queue-paused', frozen);
       setFreeze(frozen);
-      errorEl.textContent = orderMessages.down;
+      setOrderError(orderMessages.down);
     });
   });
 
   clearBtn.addEventListener('click', function () {
     if (!window.confirm('Clear the whole queue? This cannot be undone.')) return;
-    errorEl.textContent = '';
+    setOrderError('');
     post('/api/rooms/' + encodeURIComponent(slug) + '/clear', {}).then(function (result) {
       if (!result.ok) {
-        errorEl.textContent = orderMessages[result.data.error] || 'Could not clear the queue.';
+        setOrderError(orderMessages[result.data.error] || 'Could not clear the queue.');
         return;
       }
       return poll();
     }).catch(function () {
-      errorEl.textContent = orderMessages.down;
+      setOrderError(orderMessages.down);
     });
   });
 
@@ -1502,9 +1506,9 @@
     if (!window.confirm('Delete this room and its queue? This cannot be undone.')) return;
     post('/api/rooms/' + encodeURIComponent(slug) + '/delete', {}).then(function (result) {
       if (result.ok) location.replace(window.mitedjPath ? window.mitedjPath('/') : '/');
-      else errorEl.textContent = orderMessages[result.data.error] || 'Could not delete the room.';
+      else setOrderError(orderMessages[result.data.error] || 'Could not delete the room.');
     }).catch(function () {
-      errorEl.textContent = orderMessages.down;
+      setOrderError(orderMessages.down);
     });
   });
 

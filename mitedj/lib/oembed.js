@@ -76,7 +76,7 @@ async function fromNoembed(id) {
   }
 }
 
-async function fromPlayer(id) {
+async function fromPlayerClient(id, clientName, clientVersion) {
   try {
     const response = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
       method: 'POST',
@@ -87,7 +87,7 @@ async function fromPlayer(id) {
       },
       body: JSON.stringify({
         videoId: id,
-        context: { client: { clientName: 'WEB', clientVersion: '2.20241201.01.00', hl: 'en' } },
+        context: { client: { clientName, clientVersion, hl: 'en' } },
       }),
     });
     if (!response.ok) return null;
@@ -103,6 +103,26 @@ async function fromPlayer(id) {
       author,
       seconds: seconds > 0 && seconds < 86400 ? seconds : 0,
     };
+  } catch {
+    return null;
+  }
+}
+
+async function fromPlayer(id) {
+  const remix = await fromPlayerClient(id, 'WEB_REMIX', '1.20241201.01.00');
+  if (remix && (remix.title || remix.seconds > 0)) return remix;
+  return fromPlayerClient(id, 'WEB', '2.20241201.01.00');
+}
+
+async function thumbMissing(id) {
+  try {
+    const response = await fetch(`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, {
+      method: 'HEAD',
+      signal: AbortSignal.timeout(4000),
+    });
+    if (response.status === 404) return true;
+    if (response.ok) return false;
+    return null;
   } catch {
     return null;
   }
@@ -126,12 +146,17 @@ async function lookup(id) {
     chosen = choose(parts);
   }
   let noembed = null;
-  if (!chosen.title || !(chosen.seconds > 0)) {
+  if (!chosen.title) {
     noembed = await fromNoembed(id);
     if (noembed && !noembed.absent) parts.push(noembed);
     chosen = choose(parts);
   }
-  const missing = !chosen.title && !!(oembed && oembed.absent) && !!(noembed && noembed.absent);
+  let missing = false;
+  if (!chosen.title) {
+    const thumb = await thumbMissing(id);
+    const catalogAbsent = !!(oembed && oembed.absent) || !!(noembed && noembed.absent);
+    missing = thumb !== false && (thumb === true || catalogAbsent);
+  }
   const result = packed(id, chosen, missing);
   detailCache.set(id, { ...result, at: Date.now() });
   return result;

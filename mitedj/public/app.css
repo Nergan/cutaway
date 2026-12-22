@@ -175,7 +175,10 @@ html[data-dock="bottom"] .slot { width: 280px; flex: none; }
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
-html[data-dock="bottom"] .order-float { right: 0; }
+html[data-dock="bottom"] .order-float {
+  right: auto;
+  width: min(22rem, 100%);
+}
 #order-preview { display: flex; gap: 8px; align-items: center; }
 #order-preview .thumb-wrap { width: 96px; height: 54px; }
 #order-preview .meta { padding-right: 0; }

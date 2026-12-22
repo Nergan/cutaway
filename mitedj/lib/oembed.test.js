@@ -40,11 +40,68 @@ test('a missing video is reported as absent', async () => {
     if (href.includes('youtubei')) {
       return Response.json({ playabilityStatus: { status: 'ERROR', reason: 'This video is unavailable' } });
     }
+    if (href.includes('i.ytimg.com')) {
+      return new Response('missing', { status: 404 });
+    }
     throw new Error(`unexpected ${href}`);
   };
   try {
     const meta = await videoMeta('Hlv71qN7NWq');
     assert.equal(meta.missing, true);
+  } finally {
+    global.fetch = original;
+  }
+});
+
+test('a missing video stays absent when the spare catalog does not answer', async () => {
+  const original = global.fetch;
+  global.fetch = async (url) => {
+    const href = String(url);
+    if (href.includes('youtube.com/oembed')) {
+      return new Response('Bad Request', { status: 400 });
+    }
+    if (href.includes('youtubei')) {
+      return Response.json({ playabilityStatus: { status: 'ERROR', reason: 'Video unavailable' } });
+    }
+    if (href.includes('noembed.com')) {
+      throw new Error('spare catalog down');
+    }
+    if (href.includes('i.ytimg.com')) {
+      return new Response('missing', { status: 404 });
+    }
+    throw new Error(`unexpected ${href}`);
+  };
+  try {
+    const meta = await videoMeta('missingVid1');
+    assert.equal(meta.missing, true);
+  } finally {
+    global.fetch = original;
+  }
+});
+
+test('an embed-restricted video keeps the player title and duration', async () => {
+  const original = global.fetch;
+  global.fetch = async (url) => {
+    const href = String(url);
+    if (href.includes('youtube.com/oembed')) {
+      return new Response('Unauthorized', { status: 401 });
+    }
+    if (href.includes('youtubei')) {
+      return Response.json({
+        playabilityStatus: { status: 'UNPLAYABLE', reason: 'Video unavailable' },
+        videoDetails: { title: 'Restricted title', author: 'Author', lengthSeconds: '903' },
+      });
+    }
+    if (href.includes('i.ytimg.com')) {
+      return new Response('ok', { status: 200 });
+    }
+    throw new Error(`unexpected ${href}`);
+  };
+  try {
+    const meta = await videoMeta('PTw2Lvmh_Xo');
+    assert.equal(meta.missing, false);
+    assert.equal(meta.title, 'Restricted title');
+    assert.equal(meta.seconds, 903);
   } finally {
     global.fetch = original;
   }
