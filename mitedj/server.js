@@ -505,6 +505,23 @@ async function deleteItem(state, req, res, ip, raw, videoId) {
   return json(res, 200, { ok: true });
 }
 
+async function saveSeconds(state, req, res, ip, raw, videoId) {
+  if (!state.allow(`seconds:${ip}`, 60, 60 * 1000)) return json(res, 429, { error: 'rate' });
+  const name = normalizeSlug(raw);
+  if (name.error || !VIDEO.test(videoId)) return json(res, 404, { error: 'missing' });
+  if (!state.db) return json(res, 503, { error: 'down' });
+  const body = await readJson(req);
+  const seconds = Math.round(Number(body.seconds));
+  if (!(seconds > 0) || seconds >= 86400) return json(res, 400, { error: 'invalid' });
+  const room = await state.db.getRoom(name.slug);
+  if (!room) return json(res, 404, { error: 'missing' });
+  const item = (room.queue || []).find((entry) => entry && entry.videoId === videoId);
+  if (!item) return json(res, 404, { error: 'missing' });
+  if (Number(item.seconds) > 0) return json(res, 200, { ok: true, seconds: Math.round(Number(item.seconds)) });
+  await state.db.setSeconds(name.slug, videoId, seconds);
+  return json(res, 200, { ok: true, seconds });
+}
+
 async function markWatched(state, req, res, ip, raw, videoId) {
   if (!state.allow(`mutate:${ip}`, 60, 60 * 1000)) return json(res, 429, { error: 'rate' });
   const name = normalizeSlug(raw);
@@ -687,6 +704,8 @@ async function handle(state, req, res) {
     if (queueMove) return moveItem(state, req, res, ip, segment(queueMove[1]), segment(queueMove[2]));
     const queueWatch = pathname.match(/^\/api\/rooms\/([^/]+)\/queue\/([^/]+)\/watch$/);
     if (queueWatch) return markWatched(state, req, res, ip, segment(queueWatch[1]), segment(queueWatch[2]));
+    const queueSeconds = pathname.match(/^\/api\/rooms\/([^/]+)\/queue\/([^/]+)\/seconds$/);
+    if (queueSeconds) return saveSeconds(state, req, res, ip, segment(queueSeconds[1]), segment(queueSeconds[2]));
     const queueForget = pathname.match(/^\/api\/rooms\/([^/]+)\/queue\/([^/]+)\/forget$/);
     if (queueForget) return forgetRepeat(state, req, res, ip, segment(queueForget[1]), segment(queueForget[2]));
     const action = pathname.match(/^\/api\/rooms\/([^/]+)\/(delete|freeze|order|clear)$/);

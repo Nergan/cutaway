@@ -413,10 +413,36 @@
     return m + ':' + ss;
   }
 
+  var postedSeconds = {};
+
+  function publishDuration(id, seconds) {
+    var safe = Math.round(Number(seconds));
+    if (!id || !(safe > 0) || safe >= 86400 || postedSeconds[id]) return;
+    var known = 0;
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i].videoId === id) known = Number(items[i].seconds) || 0;
+    }
+    if (known > 0) {
+      postedSeconds[id] = true;
+      return;
+    }
+    postedSeconds[id] = true;
+    post('/api/rooms/' + encodeURIComponent(slug) + '/queue/' + encodeURIComponent(id) + '/seconds', { seconds: safe }).then(function (result) {
+      if (!result.ok) postedSeconds[id] = false;
+      else if (result.data && result.data.seconds) {
+        for (var j = 0; j < items.length; j += 1) {
+          if (items[j].videoId === id) items[j].seconds = result.data.seconds;
+        }
+      }
+    });
+  }
+
   function rememberDuration(id, seconds) {
     if (seconds > 0.4 && seconds < 86400) lengths[id] = seconds;
     var label = formatClock(seconds);
-    if (!id || !label || durations[id] === label) return;
+    if (!id || !label) return;
+    publishDuration(id, seconds);
+    if (durations[id] === label) return;
     durations[id] = label;
     storageSet('mitedj:len:' + id, String(Math.round(Number(seconds))));
     var rows = list.children;

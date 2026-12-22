@@ -89,3 +89,11 @@ test('the room script starts on the first unwatched video', async () => {
   assert.match(script, /if \(!items\[i\]\.watched\) return items\[i\]\.videoId;/);
   assert.doesNotMatch(script, /videoAfterLastWatched/);
 });
+
+test('the room script stores a duration the player already measured', async () => {
+  const response = await handleFetch(new Request('https://worker.test/room.js'), {});
+  const script = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(script, /\/seconds'/);
+  assert.match(script, /function publishDuration\(/);
+});

@@ -176,7 +176,15 @@ async function connect(uri, options = {}) {
       const safe = Math.round(Number(seconds));
       if (!(safe > 0) || safe >= 86400) return false;
       const result = await rooms.updateOne(
-        { slug, 'queue.videoId': videoId },
+        {
+          slug,
+          queue: {
+            $elemMatch: {
+              videoId,
+              $or: [{ seconds: { $exists: false } }, { seconds: { $lte: 0 } }],
+            },
+          },
+        },
         { $set: { 'queue.$.seconds': safe } },
       );
       return result.matchedCount === 1;

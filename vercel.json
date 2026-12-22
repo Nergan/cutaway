@@ -2,7 +2,7 @@
   "framework": null,
   "buildCommand": "",
   "installCommand": "",
-  "trailingSlash": false,
+  "trailingSlash": true,
   "rewrites": [
     {
       "source": "/mitedj",
