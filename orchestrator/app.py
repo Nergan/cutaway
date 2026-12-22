@@ -109,6 +109,29 @@ class RelativeRedirectMiddleware:
         await self.app(scope, receive, send_wrapper)
 
 
+class CredentialedCorsMiddleware:
+    """Let credentialed mirror requests pass the browser preflight."""
+
+    def __init__(self, app: Any):
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_wrapper(message: dict[str, Any]) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                names = {key.lower() for key, _ in headers}
+                if b"access-control-allow-origin" in names and b"access-control-allow-credentials" not in names:
+                    headers.append((b"access-control-allow-credentials", b"true"))
+                    message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
 class LRUSet:
     def __init__(self, capacity: int = 10_000):
         self.cache: OrderedDict[str, None] = OrderedDict()
@@ -218,6 +241,7 @@ def create_hub_app(config: RuntimeConfig = CONFIG) -> FastAPI:
         allow_headers=["*"],
         expose_headers=["*"],
     )
+    app.add_middleware(CredentialedCorsMiddleware)
 
     track_rate = RateLimiter(limit=30, window_seconds=60)
     track_body = body_size_limit(16 * 1024)
