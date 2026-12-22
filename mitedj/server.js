@@ -555,11 +555,13 @@ function needsDetail(item) {
   return !title || title === item.videoId || !(Number(item.seconds) > 0);
 }
 
-async function ensureDetails(db, room) {
+const detailFills = new Map();
+
+async function fillDetails(db, room) {
   const missing = (room.queue || []).filter(needsDetail);
   if (!missing.length) return;
   const queue = missing.slice();
-  const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
+  const workers = Array.from({ length: Math.min(2, queue.length) }, async () => {
     while (queue.length) {
       const item = queue.shift();
       const meta = await videoMeta(item.videoId);
@@ -575,8 +577,20 @@ async function ensureDetails(db, room) {
       } catch { /* the row may already be gone */ }
     }
   });
+  await Promise.all(workers);
+}
+
+async function ensureDetails(db, room) {
+  const slug = room.slug;
+  let pending = detailFills.get(slug);
+  if (!pending) {
+    pending = fillDetails(db, room).finally(() => {
+      if (detailFills.get(slug) === pending) detailFills.delete(slug);
+    });
+    detailFills.set(slug, pending);
+  }
   await Promise.race([
-    Promise.all(workers),
+    pending,
     new Promise((resolve) => setTimeout(resolve, 2500)),
   ]);
 }

@@ -528,7 +528,8 @@ request_timeout_seconds = 40
 memory_mb = 320
 cpu_percent = 100
 max_processes = 4
-max_connections = 32
+max_connections = 96
+nofile = 256
 idle_timeout_seconds = 900
 
 [projects.mitedj.network]

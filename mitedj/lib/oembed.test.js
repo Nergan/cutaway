@@ -3,6 +3,33 @@ const test = require('node:test');
 
 const { videoMeta } = require('./oembed');
 
+test('two lookups of the same video share one catalog pass', async () => {
+  const original = global.fetch;
+  let calls = 0;
+  global.fetch = async (url) => {
+    calls += 1;
+    const href = String(url);
+    if (href.includes('youtube.com/oembed')) {
+      return Response.json({ title: 'Shared title', author_name: 'Shield' });
+    }
+    if (href.includes('youtubei')) {
+      return Response.json({ videoDetails: { title: 'Shared title', author: 'Shield', lengthSeconds: '163' } });
+    }
+    throw new Error(`unexpected ${href}`);
+  };
+  try {
+    const [first, second] = await Promise.all([
+      videoMeta('shareMeta01'),
+      videoMeta('shareMeta01'),
+    ]);
+    assert.equal(first.title, 'Shared title');
+    assert.equal(second.seconds, 163);
+    assert.equal(calls, 2);
+  } finally {
+    global.fetch = original;
+  }
+});
+
 test('a refused YouTube catalog still keeps the title from the other one', async () => {
   const original = global.fetch;
   global.fetch = async (url) => {

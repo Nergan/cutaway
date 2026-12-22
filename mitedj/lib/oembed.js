@@ -3,6 +3,7 @@ function clean(value, max) {
 }
 
 const detailCache = new Map();
+const inflight = new Map();
 
 function cachedDetail(id) {
   const hit = detailCache.get(id);
@@ -91,12 +92,32 @@ function choose(parts) {
   return { title, author, seconds };
 }
 
+async function lookup(id) {
+  const parts = [];
+  parts.push(await fromOembed(id));
+  let chosen = choose(parts);
+  if (!chosen.title || !(chosen.seconds > 0)) {
+    parts.push(await fromPlayer(id));
+    chosen = choose(parts);
+  }
+  if (!chosen.title || !(chosen.seconds > 0)) {
+    parts.push(await fromNoembed(id));
+    chosen = choose(parts);
+  }
+  detailCache.set(id, { ...chosen, at: Date.now() });
+  return { title: chosen.title || id, author: chosen.author, seconds: chosen.seconds };
+}
+
 async function videoMeta(id) {
   const hit = cachedDetail(id);
   if (hit) return { title: hit.title || id, author: hit.author || '', seconds: hit.seconds || 0 };
-  const chosen = choose(await Promise.all([fromOembed(id), fromPlayer(id), fromNoembed(id)]));
-  detailCache.set(id, { ...chosen, at: Date.now() });
-  return { title: chosen.title || id, author: chosen.author, seconds: chosen.seconds };
+  const pending = inflight.get(id);
+  if (pending) return pending;
+  const next = lookup(id).finally(() => {
+    if (inflight.get(id) === next) inflight.delete(id);
+  });
+  inflight.set(id, next);
+  return next;
 }
 
 async function videoLength(id) {
