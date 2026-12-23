@@ -41,6 +41,14 @@
       "destination": "https://nargan-projects.hf.space/mitedj/:path*"
     },
     {
+      "source": "/netlazy/api/:path*/",
+      "destination": "https://nargan-projects.hf.space/netlazy/api/:path*"
+    },
+    {
+      "source": "/netlazy/api/:path*",
+      "destination": "https://nargan-projects.hf.space/netlazy/api/:path*"
+    },
+    {
       "source": "/:path*/",
       "destination": "https://nargan-projects.hf.space/:path*/"
     },

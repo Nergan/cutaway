@@ -497,6 +497,7 @@ class TestInterfaceVersions:
             assert "link_copied" in keys
             assert "form_not_shared" in keys
             assert "back_to_feed" in keys
+            assert "paste_key_prompt" in keys
 
 
 class TestFeedCardAffordance:
@@ -614,6 +615,12 @@ class TestFeedCardAffordance:
         assert "bi-translate" in guest_card
         assert "store.toggleTheme" in guest_card
         assert "bi-compass" not in guest_card
+        assert "import-key-wrapper" in guest_card
+        assert "paste_key_prompt" in guest_card
+        assert "handleImport" in guest_card
+        assert "import-key-wrapper" in form_join
+        assert "paste_key_prompt" in form_join
+        assert "handleImport" in form_join
         app = read_text("frontend/src/App.vue")
         assert "netlazy:lang-menu" in app
         editor = read_text("frontend/src/components/Editor.vue")

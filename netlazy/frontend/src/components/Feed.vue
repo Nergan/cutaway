@@ -210,6 +210,16 @@
             <button class="create-btn" @click.stop="store.createAccount">
               <i class="bi bi-lightning-charge"></i> {{ store.t('create_account') }}
             </button>
+            <div class="import-key-wrapper" @click.stop>
+              <input :type="importKeyVisible ? 'text' : 'password'"
+                     class="seamless-input import-input"
+                     v-model="importKeyInput"
+                     :placeholder="store.t('paste_key_prompt')"
+                     @keyup.enter="handleImport">
+              <button class="eye-btn" type="button" @click="importKeyVisible = !importKeyVisible" tabindex="-1">
+                <i class="bi" :class="importKeyVisible ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
             <div class="guest-mini-actions" @click.stop>
               <button v-if="!store.state.daylightTheme" type="button" class="footer-action icon-btn" @click="store.toggleTheme" :title="store.state.theme === 'dark' ? store.t('light_mode') : store.t('dark_mode')">
                 <i class="bi" :class="store.state.theme === 'dark' ? 'bi-sun' : 'bi-moon'"></i>
@@ -322,9 +332,21 @@
       </div>
     </div>
       <div v-if="store.state.formSlug && guestJoinCard" class="guest-form-join">
-        <button class="create-btn" @click="store.createAccount">
-          <i class="bi bi-lightning-charge"></i> {{ store.t('create_account') }}
-        </button>
+        <div class="guest-join">
+          <button class="create-btn" @click="store.createAccount">
+            <i class="bi bi-lightning-charge"></i> {{ store.t('create_account') }}
+          </button>
+          <div class="import-key-wrapper">
+            <input :type="importKeyVisible ? 'text' : 'password'"
+                   class="seamless-input import-input"
+                   v-model="importKeyInput"
+                   :placeholder="store.t('paste_key_prompt')"
+                   @keyup.enter="handleImport">
+            <button class="eye-btn" type="button" @click="importKeyVisible = !importKeyVisible" tabindex="-1">
+              <i class="bi" :class="importKeyVisible ? 'bi-eye-slash' : 'bi-eye'"></i>
+            </button>
+          </div>
+        </div>
         <div class="guest-mini-actions">
           <button v-if="!store.state.daylightTheme" type="button" class="footer-action icon-btn" @click="store.toggleTheme" :title="store.state.theme === 'dark' ? store.t('light_mode') : store.t('dark_mode')">
             <i class="bi" :class="store.state.theme === 'dark' ? 'bi-sun' : 'bi-moon'"></i>
@@ -354,6 +376,8 @@ import { displayBio } from '../utils/bio.js'
 import { contactHref } from '../utils/contact.js'
 
 const store = useStore()
+const importKeyInput = ref('')
+const importKeyVisible = ref(false)
 const isV2 = computed(() => store.state.interfaceVersion === '2')
 const linkedProfile = ref(null)
 watch(() => store.state.clearedHandshakeTick, () => {
@@ -696,6 +720,13 @@ function profileSlug(profile) {
   if (profile.primary_form) return profile.primary_form
   const forms = profile.forms || []
   return forms.length ? forms[forms.length - 1] : null
+}
+
+function handleImport() {
+  if (importKeyInput.value.trim()) {
+    store.loginWithKey(importKeyInput.value.trim())
+    importKeyInput.value = ''
+  }
 }
 
 function openGuestLangMenu(event) {
