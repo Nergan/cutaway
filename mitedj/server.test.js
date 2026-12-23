@@ -97,3 +97,25 @@ test('the room script stores a duration the player already measured', async () =
   assert.match(script, /\/seconds'/);
   assert.match(script, /function publishDuration\(/);
 });
+
+test('ordering a video hides the preview card', async () => {
+  const response = await handleFetch(new Request('https://worker.test/room.js'), {});
+  const script = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(script, /urlInput\.value = '';\s*noteInput\.value = '';\s*hidePreview\(\);/);
+});
+
+test('empty queue copy is Nothing queued', async () => {
+  const script = await (await handleFetch(new Request('https://worker.test/room.js'), {})).text();
+  assert.match(script, /empty\.textContent = skipHold \? 'Pick a video' : 'Nothing queued'/);
+  assert.match(script, /if \(!items\.length\) \{\s*skipHold = false;\s*show\(''\);/);
+  assert.match(script, /function markQueueLoadFailed\(\)/);
+  assert.match(script, /Could not load the queue\./);
+});
+
+test('preview and error overlays catch clicks', async () => {
+  const response = await handleFetch(new Request('https://worker.test/app.css'), {});
+  const css = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(css, /\.order-float \{[\s\S]*pointer-events: auto;/);
+});

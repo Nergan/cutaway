@@ -174,7 +174,7 @@ html[data-dock="bottom"] .slot { width: 280px; flex: none; }
   border: 1px solid rgba(232, 160, 90, 0.45);
   background: rgba(36, 28, 23, 0.78); color: var(--fg);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
+  pointer-events: auto;
 }
 html[data-dock="bottom"] .order-float {
   right: auto;

@@ -1344,7 +1344,10 @@
         return;
       }
       return response.json().catch(function () { return null; }).then(function (data) {
-        if (!response.ok || !data) return;
+        if (!response.ok || !data) {
+          markQueueLoadFailed();
+          return;
+        }
         frozen = !!data.frozen;
         owner = !!data.owner;
         document.body.classList.toggle('owner', owner);
@@ -1380,9 +1383,15 @@
     });
   }
 
+  function markQueueLoadFailed() {
+    if (started || items.length) return;
+    var empty = stage.querySelector('.empty');
+    if (empty && empty.textContent === 'Loading queue') empty.textContent = 'Could not load the queue.';
+  }
+
   function loop() {
     if (stopped) return;
-    poll().catch(function () {}).then(function () {
+    poll().catch(function () { markQueueLoadFailed(); }).then(function () {
       if (!stopped) setTimeout(loop, 3000);
     });
   }
@@ -1610,6 +1619,8 @@
         return;
       }
       urlInput.value = '';
+      noteInput.value = '';
+      hidePreview();
       return poll();
     }).catch(function () {
       setOrderError(orderMessages.down);
