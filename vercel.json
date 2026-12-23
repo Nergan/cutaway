@@ -5,6 +5,14 @@
   "trailingSlash": true,
   "rewrites": [
     {
+      "source": "/healthz",
+      "destination": "https://nargan-projects.hf.space/healthz"
+    },
+    {
+      "source": "/healthz/",
+      "destination": "https://nargan-projects.hf.space/healthz"
+    },
+    {
       "source": "/mitedj",
       "destination": "https://nargan-projects.hf.space/mitedj/"
     },
