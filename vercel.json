@@ -13,6 +13,22 @@
       "destination": "https://nargan-projects.hf.space/healthz"
     },
     {
+      "source": "/admin",
+      "destination": "https://nargan-projects.hf.space/admin"
+    },
+    {
+      "source": "/admin/",
+      "destination": "https://nargan-projects.hf.space/admin"
+    },
+    {
+      "source": "/api/status",
+      "destination": "https://nargan-projects.hf.space/api/status"
+    },
+    {
+      "source": "/api/status/",
+      "destination": "https://nargan-projects.hf.space/api/status"
+    },
+    {
       "source": "/mitedj",
       "destination": "https://nargan-projects.hf.space/mitedj/"
     },
