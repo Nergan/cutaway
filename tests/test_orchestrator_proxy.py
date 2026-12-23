@@ -114,7 +114,7 @@ def test_http_proxy_rejects_body_before_starting_worker():
     asyncio.run(scenario())
 
 
-def test_http_proxy_rate_limit_skips_first_party_callers():
+def test_http_proxy_rate_limit_applies_to_every_caller():
     async def scenario():
         project = load_runtime_config(ROOT, profile="hf").projects["toadcode"]
         project = replace(
@@ -141,30 +141,15 @@ def test_http_proxy_rate_limit_skips_first_party_callers():
         ) as client:
             first = await client.get("/toadcode/ping")
             limited = await client.get("/toadcode/ping")
-            trusted = await client.get(
-                "/toadcode/ping",
-                headers={"origin": "https://mitedj.pages.dev"},
-            )
-            framed = await client.get(
-                "/toadcode/ping",
-                headers={"referer": "https://nargan-projects.hf.space/mitedj/room"},
-            )
             mirrored = await client.get(
                 "/toadcode/ping",
-                headers={"x-forwarded-host": "nargan.vercel.app"},
-            )
-            foreign = await client.get(
-                "/toadcode/ping",
-                headers={"origin": "https://evil.example"},
+                headers={"origin": "https://mitedj.pages.dev"},
             )
 
         await upstream_client.aclose()
         assert first.status_code == 200
         assert limited.status_code == 429
         assert limited.json()["detail"] == "Project request rate limit exceeded."
-        assert trusted.status_code == 200
-        assert framed.status_code == 200
-        assert mirrored.status_code == 200
-        assert foreign.status_code == 429
+        assert mirrored.status_code == 429
 
     asyncio.run(scenario())

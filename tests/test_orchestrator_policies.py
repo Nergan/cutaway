@@ -43,6 +43,12 @@ def test_governor_rejects_declared_and_streamed_traffic_limits():
     assert traffic.value.status_code == 429
 
 
+def test_chatty_public_pages_keep_a_rate_above_one_honest_screen():
+    config = load_runtime_config(ROOT, profile="hf")
+    assert config.projects["mitedj"].limits.request_rate == 240
+    assert config.projects["mikchan"].limits.request_rate == 240
+
+
 def test_governor_rate_and_concurrency_limits():
     async def scenario():
         governor = ProjectGovernor(

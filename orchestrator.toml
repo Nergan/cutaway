@@ -477,7 +477,14 @@ env_allowlist = [
 ]
 
 [projects.mikchan.limits]
-request_rate = 60
+# The map chooses a coarser tile level until a tile is at least 180 px.
+# At the default scale 0.25 that is the 1024-block level. A 1920×1080 view
+# then covers about 8×5 of those tiles, and panning keeps requesting more.
+# 60 requests a minute cut the first screen off. 240 covers that view, a
+# minute of panning, and the catalog calls. Tile fetches stay capped by
+# max_concurrency.
+request_rate = 240
+request_window_seconds = 60
 request_bytes = 65536
 response_bytes = 4194304
 max_concurrency = 8
@@ -520,7 +527,13 @@ startup = "lazy"
 env_allowlist = ["MONGO_URI", "MONGODB_URI", "SESSION_SECRET"]
 
 [projects.mitedj.limits]
-request_rate = 60
+# One open room polls state.json every 3 seconds: 20 requests a minute.
+# Opening the room also fetches HTML, CSS, three scripts, the icon and the
+# first state. 60 was below three tabs from one address, and a shared
+# carrier address can hold several viewers. 240 leaves room for about
+# twelve such tabs. Writes stay on the tighter limits inside MiteDJ.
+request_rate = 240
+request_window_seconds = 60
 request_bytes = 16384
 response_bytes = 1048576
 max_concurrency = 8
