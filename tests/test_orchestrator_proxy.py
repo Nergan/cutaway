@@ -112,3 +112,59 @@ def test_http_proxy_rejects_body_before_starting_worker():
         assert supervisor.ensure_calls == 0
 
     asyncio.run(scenario())
+
+
+def test_http_proxy_rate_limit_skips_first_party_callers():
+    async def scenario():
+        project = load_runtime_config(ROOT, profile="hf").projects["toadcode"]
+        project = replace(
+            project,
+            limits=replace(project.limits, request_rate=1, request_window_seconds=60),
+        )
+        upstream = FastAPI()
+
+        @upstream.get("/{path:path}")
+        async def ping(path: str):
+            return {"path": path}
+
+        upstream_client = httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=upstream),
+            base_url="http://worker",
+        )
+        supervisor = FakeSupervisor()
+        outer = FastAPI()
+        outer.mount(project.prefix, ProjectProxy(project, supervisor, upstream_client))
+
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=outer),
+            base_url="https://hub.example",
+        ) as client:
+            first = await client.get("/toadcode/ping")
+            limited = await client.get("/toadcode/ping")
+            trusted = await client.get(
+                "/toadcode/ping",
+                headers={"origin": "https://mitedj.pages.dev"},
+            )
+            framed = await client.get(
+                "/toadcode/ping",
+                headers={"referer": "https://nargan-projects.hf.space/mitedj/room"},
+            )
+            mirrored = await client.get(
+                "/toadcode/ping",
+                headers={"x-forwarded-host": "nargan.vercel.app"},
+            )
+            foreign = await client.get(
+                "/toadcode/ping",
+                headers={"origin": "https://evil.example"},
+            )
+
+        await upstream_client.aclose()
+        assert first.status_code == 200
+        assert limited.status_code == 429
+        assert limited.json()["detail"] == "Project request rate limit exceeded."
+        assert trusted.status_code == 200
+        assert framed.status_code == 200
+        assert mirrored.status_code == 200
+        assert foreign.status_code == 429
+
+    asyncio.run(scenario())

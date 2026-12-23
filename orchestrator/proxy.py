@@ -16,6 +16,7 @@ from websockets.exceptions import ConnectionClosed
 from .config import ProjectConfig
 from shared.limits import too_large_detail
 
+from .first_party import is_first_party
 from .governor import PolicyViolation, ProjectGovernor
 from .supervisor import ProjectSupervisor, WorkerUnavailable
 
@@ -134,7 +135,11 @@ class ProjectProxy:
             None,
         )
         try:
-            self.governor.admit_request(self._client_key(scope), content_length)
+            self.governor.admit_request(
+                self._client_key(scope),
+                content_length,
+                count_rate=not is_first_party(scope),
+            )
             async with self.governor.request_slot():
                 await self.supervisor.ensure_running(self.project.project_id)
                 await self._stream_http(scope, receive, send)
@@ -239,7 +244,11 @@ class ProjectProxy:
 
     async def _proxy_websocket(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
         try:
-            self.governor.admit_request(self._client_key(scope), None)
+            self.governor.admit_request(
+                self._client_key(scope),
+                None,
+                count_rate=not is_first_party(scope),
+            )
             async with self.governor.websocket_slot():
                 await self.supervisor.ensure_running(self.project.project_id)
                 await self._relay_websocket(scope, receive, send)

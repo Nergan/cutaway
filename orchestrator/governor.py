@@ -51,7 +51,13 @@ class ProjectGovernor:
             _, amount = self._traffic.popleft()
             self._traffic_total -= amount
 
-    def admit_request(self, client_key: str, content_length: str | None) -> None:
+    def admit_request(
+        self,
+        client_key: str,
+        content_length: str | None,
+        *,
+        count_rate: bool = True,
+    ) -> None:
         limits = self.project.limits
         if content_length is not None:
             try:
@@ -68,7 +74,7 @@ class ProjectGovernor:
 
         now = time.monotonic()
         self._collect(now)
-        if limits.request_rate <= 0:
+        if not count_rate or limits.request_rate <= 0:
             return
         hits = self._request_hits.setdefault(client_key, deque())
         cutoff = now - limits.request_window_seconds
