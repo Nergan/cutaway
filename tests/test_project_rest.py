@@ -38,24 +38,37 @@ def test_home_document_names_the_projects_and_the_contacts():
     assert "пет-проектов" in payload["welcome"]["ru"]
     ids = [project["id"] for project in payload["projects"]]
     remote = "yellow" + "_mirror"
-    assert ids[:10] == [
+    assert ids[:11] == [
         "netlazy",
         "formular",
         "toadcode",
         "markbin",
         "minecraft_mods",
+        "luar",
         "mitedj",
         "dnd",
         "ascii_city",
         "kanban",
         "soon",
     ]
-    assert ids[10:] == ["evenfest", "snake", remote]
+    assert ids[11:] == ["evenfest", "snake", remote]
     assert "age" not in ids
+    luar = next(project for project in payload["projects"] if project["id"] == "luar")
+    assert luar["href"] == "/luar"
+    assert luar["title"] == {"en": "luar", "ru": "luar"}
+    assert luar["description"] == {
+        "en": "notes that spend a one-time pad",
+        "ru": "записки на одноразовом блокноте",
+    }
+    assert luar["icon"] == "https://cdn.jsdelivr.net/gh/Nergan/cdn@main/luar/favicon.png"
     mitedj = next(project for project in payload["projects"] if project["id"] == "mitedj")
     assert mitedj["href"] == "/mitedj"
     assert mitedj["pinned"] is True
     assert mitedj["title"] == {"en": "mitedj", "ru": "mitedj"}
+    assert mitedj["description"] == {
+        "en": "a shared youtube queue",
+        "ru": "общая очередь youtube",
+    }
     assert mitedj["icon"] == "https://cdn.jsdelivr.net/gh/Nergan/cdn@main/mitedj/favicon.png"
     hidden = home_payload(9, only=frozenset())
     assert [project["id"] for project in hidden["projects"]] == ["mitedj"]
@@ -73,7 +86,8 @@ def test_the_public_profile_leaves_a_stopped_project_off_the_landing():
     assert "yellow" + "_mirror" not in ids
     assert "dnd" in ids
     assert "formular" in ids
-    assert ids[ids.index("minecraft_mods") + 1] == "mitedj"
+    assert ids[ids.index("minecraft_mods") + 1] == "luar"
+    assert ids[ids.index("luar") + 1] == "mitedj"
     assert ids[ids.index("mitedj") + 1] == "dnd"
 
 

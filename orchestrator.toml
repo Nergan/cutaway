@@ -519,6 +519,32 @@ response_bytes = 0
 max_concurrency = 0
 memory_mb = 0
 
+[projects.luar]
+directory = "luar"
+entrypoint = "luar.luar"
+prefix = "/luar"
+requirements = "luar/requirements.txt"
+startup = "lazy"
+
+[projects.luar.limits]
+request_rate = 120
+request_window_seconds = 60
+request_bytes = 65536
+response_bytes = 1048576
+max_concurrency = 16
+request_timeout_seconds = 30
+memory_mb = 256
+cpu_percent = 80
+max_processes = 2
+max_connections = 16
+idle_timeout_seconds = 900
+startup_timeout_seconds = 30
+
+[projects.luar.network]
+allowed_hosts = []
+allow_private = false
+requests_per_minute = 0
+
 [projects.mitedj]
 directory = "mitedj"
 entrypoint = "mitedj.mitedj"

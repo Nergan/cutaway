@@ -91,11 +91,15 @@ Some directories exist only in the GitHub monorepo for local work and CI. They a
 * **Description:** A first-person cyberpunk city rendered entirely as glowing ASCII, walked by everyone who opens the page. The district is generated procedurally from a seed and every position in it belongs to the server.
 * **Core Capabilities:** Authoritative 20 Hz simulation with client-side prediction and reconciliation, a ten-byte-per-player binary WebSocket protocol, interest management, proximity and district chat. A WebGL2 raycaster draws the character grid in one instanced call against a glyph atlas that carries its own neon bleed, with a Canvas2D fallback and adaptive quality. Binary 256 m tiles are decoded in a Web Worker and cached in MongoDB; a second implementation of the world port imports tagged GeoJSON from OpenStreetMap into the identical tile format.
 
-#### 11. [MiteDJ](./mitedj/) (Shared YouTube queue)
+#### 11. [Luar](./luar/) (One-time pad messenger)
 
-* **Description:** A stream queue. Viewers order YouTube videos; the room owner plays them. The card on the home page sits between mods and D&D tools and opens `/mitedj`. `https://mitedj.pages.dev` embeds that page.
+* **Description:** The landing for the Luar messenger. The card on the home page sits between mods and mitedj and opens `/luar`. The page uses the app's two colours, explains the one-time pad in ordinary language, and downloads the latest Android apk from GitHub releases. It starts in English and can switch to the same six languages as Netlazy.
 
-#### 12. [Mods](./minecraft_mods/) (Minecraft mod list)
+#### 12. [MiteDJ](./mitedj/) (Shared YouTube queue)
+
+* **Description:** A stream queue. Viewers order YouTube videos; the room owner plays them. The card on the home page sits between luar and D&D tools and opens `/mitedj`. `https://mitedj.pages.dev` embeds that page.
+
+#### 13. [Mods](./minecraft_mods/) (Minecraft mod list)
 
 * **Description:** A catalog of Minecraft mods whose GitHub repositories end with `mod`. The route is `/mods`.
 * **Core Capabilities:** Reads the public GitHub account, shows each mod's summary, license, GitHub and Modrinth links, the mod jar from the latest release, and the companion jars from that release. `GET /mods/api/mods` returns those cards, and `q`, `loader`, `minecraft`, and `license` narrow the list. `MODRINTH_TOKEN` marks projects that are still in review.

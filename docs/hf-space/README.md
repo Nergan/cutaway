@@ -91,6 +91,10 @@ Some directories exist only in the GitHub monorepo for local work and CI. They a
 * **Description:** A catalog of Minecraft mods whose GitHub repositories end with `mod`. The route is `/mods`.
 * **Core Capabilities:** Reads the public GitHub account, shows each mod's summary, license, GitHub and Modrinth links, the mod jar from the latest release, and the companion jars from that release. `GET /mods/api/mods` returns those cards, and `q`, `loader`, `minecraft`, and `license` narrow the list. `MODRINTH_TOKEN` marks projects that are still in review.
 
+#### 11. [Luar](./luar/) (One-time pad messenger)
+
+* **Description:** The landing for the Luar messenger. The card on the home page sits between mods and mitedj and opens `/luar`. The page uses the app's two colours, explains the one-time pad in ordinary language, and downloads the latest Android apk from GitHub releases. It starts in English and can switch to the same six languages as Netlazy.
+
 ---
 
 ## Deployment & Setup
