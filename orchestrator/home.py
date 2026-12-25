@@ -133,6 +133,7 @@ PROJECTS = (
         "записки на одноразовом блокноте",
         "chat",
         "общение",
+        cover=True,
     ),
     _project(
         "mitedj",

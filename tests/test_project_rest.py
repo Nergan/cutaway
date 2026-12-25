@@ -61,6 +61,7 @@ def test_home_document_names_the_projects_and_the_contacts():
         "ru": "записки на одноразовом блокноте",
     }
     assert luar["icon"] == "https://cdn.jsdelivr.net/gh/Nergan/cdn@main/luar/favicon.png"
+    assert luar["cover"] is True
     mitedj = next(project for project in payload["projects"] if project["id"] == "mitedj")
     assert mitedj["href"] == "/mitedj"
     assert mitedj["pinned"] is True
