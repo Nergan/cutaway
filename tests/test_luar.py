@@ -14,10 +14,12 @@ def test_luar_landing_is_served_with_the_six_languages_and_the_release_fallback(
     assert 'lang="en"' in page
     assert "https://github.com/Nergan/luar/releases/latest" in page
     assert "favicon-round.png" in page
-    assert "Two phones keep one pad." in page
+    assert "Messages only the other phone can read" in page
     assert 'const LANGS = ["en", "ru", "pt", "zh", "ja", "ko"]' in script
     assert "releases/latest" in script
-    assert "Two phones keep one pad." in script
+    assert "Messages only the other phone can read" in script
+    assert "Questions before you install" in page
+    assert "faq_q1" in script
     assert "#1e1e1e" in style
     assert "#defbac" in style
     assert "scrollbar-color" in style

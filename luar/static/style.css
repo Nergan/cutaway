@@ -186,13 +186,15 @@ a {
 .langs button:focus-visible,
 .download:focus-visible,
 .xor input:focus-visible,
-.source a:focus-visible {
+.source a:focus-visible,
+.faq summary:focus-visible {
     outline: 2px solid var(--lime);
     outline-offset: 3px;
 }
 
 .lime .langs button:focus-visible,
-.lime .source a:focus-visible {
+.lime .source a:focus-visible,
+.lime .faq summary:focus-visible {
     outline-color: var(--ink);
 }
 
@@ -241,12 +243,14 @@ h2 {
 }
 
 h1 {
-    font-size: clamp(5.4rem, 16vw, 11.5rem);
+    font-size: clamp(2.7rem, 6.4vw, 5.4rem);
+    line-height: 1.02;
+    max-width: 14ch;
     margin: 8px 0 18px;
 }
 
 h2 {
-    font-size: clamp(2.4rem, 6vw, 4.4rem);
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
     max-width: 16ch;
     margin: 8px 0 22px;
 }
@@ -543,6 +547,49 @@ h2 {
     padding: 8px 12px;
 }
 
+#who {
+    grid-template-columns: 1fr;
+    min-height: 0;
+}
+
+.who-list {
+    grid-template-columns: 1fr;
+    max-width: 38rem;
+}
+
+.faq {
+    max-width: 38rem;
+    margin-top: 8px;
+}
+
+.faq details {
+    border-top: 1.5px solid currentColor;
+    padding: 14px 0;
+}
+
+.faq details:last-child {
+    border-bottom: 1.5px solid currentColor;
+}
+
+.faq summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+}
+
+.faq p {
+    margin-top: 8px;
+}
+
+.close-title {
+    font-family: Fraunces, Georgia, serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    line-height: 1.05;
+    max-width: 12ch;
+}
+
 .source {
     margin-top: 22px;
 }
@@ -641,7 +688,8 @@ h2 {
     }
 
     h1 {
-        font-size: clamp(4.4rem, 28vw, 7rem);
+        font-size: clamp(2.4rem, 11vw, 3.6rem);
+        max-width: none;
     }
 
     .handset {
