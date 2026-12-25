@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>luar</title>
-    <meta name="description" content="two phones keep one pad. a messenger that spends those bytes once.">
+    <meta name="description" content="Two phones keep one pad. A messenger that spends those bytes once.">
     <meta name="theme-color" content="#1e1e1e">
-    <link rel="icon" href="https://cdn.jsdelivr.net/gh/Nergan/cdn@main/luar/favicon.png">
+    <link rel="icon" href="https://cdn.jsdelivr.net/gh/Nergan/cdn@main/luar/favicon-round.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -14,68 +14,91 @@
 </head>
 <body>
     <div class="pad-rail" id="pad-rail" aria-hidden="true"></div>
+    <div class="page-index" aria-hidden="true">
+        <span>01</span><span>02</span><span>03</span><span>04</span>
+    </div>
 
     <header class="top">
         <a class="brand" href="/luar/">
-            <img src="https://cdn.jsdelivr.net/gh/Nergan/cdn@main/luar/favicon.png" alt="" width="40" height="40">
+            <img src="https://cdn.jsdelivr.net/gh/Nergan/cdn@main/luar/favicon-round.png" alt="" width="40" height="40">
             <span>luar</span>
         </a>
-        <nav class="langs" id="langs" aria-label="language"></nav>
+        <nav class="langs" id="langs" aria-label="Language"></nav>
     </header>
 
     <main>
         <section class="hero ink">
             <div class="hero-copy">
-                <p class="kicker" data-i18n="kicker">a messenger for two phones</p>
+                <p class="kicker" data-i18n="kicker">A messenger for two phones</p>
                 <h1>luar</h1>
-                <p class="lede" data-i18n="lede">two phones keep one pad. every note spends those bytes once.</p>
+                <p class="lede" data-i18n="lede">Two phones keep one pad. Every note spends those bytes once.</p>
+                <div class="hero-meta">
+                    <span data-i18n="meta_meet">Meet in person</span>
+                    <span data-i18n="meta_pad">Spend the pad</span>
+                    <span data-i18n="meta_week">Wait a week</span>
+                </div>
                 <div class="download-slot">
                     <a class="download" id="download" href="https://github.com/Nergan/luar/releases/latest">
-                        <span data-i18n="download">download for android</span>
-                        <span class="download-meta" id="download-meta" data-i18n="latest">latest release</span>
+                        <span data-i18n="download">Download for Android</span>
+                        <span class="download-meta" id="download-meta" data-i18n="latest">Latest release</span>
                     </a>
                 </div>
             </div>
-            <div class="sheet" id="hero-sheet" aria-hidden="true"></div>
+            <div class="hero-pad">
+                <p class="sheet-caption" data-i18n="fresh_sheet">An unused sheet</p>
+                <div class="sheet" id="hero-sheet" aria-hidden="true"></div>
+                <p class="sheet-note" data-i18n="fresh_note">Sixty-four unused cells. Nothing has been spent yet.</p>
+            </div>
         </section>
 
         <section class="chapter lime" id="meet">
             <div class="chapter-copy">
                 <p class="chapter-no">01</p>
-                <h2 data-i18n="meet_title">you meet in person</h2>
-                <p data-i18n="meet_body">one phone picks the other from the nearby list and asks. the other accepts or declines. both then choose the same amount of luarzinho. the phone that asked builds the pad and sends it over bluetooth. the chat opens only after both phones hold the same bytes.</p>
+                <h2 data-i18n="meet_title">You meet in person</h2>
+                <p data-i18n="meet_body">One phone picks the other from the nearby list and asks. The other accepts or declines. Both then choose the same amount of luarzinho. The phone that asked builds the pad and sends it over bluetooth. The chat opens only after both phones hold the same bytes.</p>
+                <ol class="steps">
+                    <li data-i18n="meet_step_1">Find the other phone nearby.</li>
+                    <li data-i18n="meet_step_2">Agree on the same stock of luarzinho.</li>
+                    <li data-i18n="meet_step_3">Pass the pad over bluetooth, then open the chat.</li>
+                </ol>
             </div>
-            <div class="meet-row" aria-hidden="true">
-                <div class="handset"><span data-i18n="asks">asks</span></div>
-                <div class="meet-pad" id="meet-pad"></div>
-                <div class="handset"><span data-i18n="accepts">accepts</span></div>
+            <div class="meet-stage">
+                <div class="meet-row" aria-hidden="true">
+                    <div class="handset"><span data-i18n="asks">Asks</span></div>
+                    <div class="meet-pad" id="meet-pad"></div>
+                    <div class="handset"><span data-i18n="accepts">Accepts</span></div>
+                </div>
+                <p class="stage-caption" data-i18n="meet_caption">The pad travels once, from the phone that asked.</p>
             </div>
         </section>
 
         <section class="chapter ink" id="lock">
             <div class="chapter-copy">
                 <p class="chapter-no">02</p>
-                <h2 data-i18n="lock_title">how the lock works</h2>
-                <p data-i18n="lock_body">a one-time pad hides a note by mixing it with unused random bytes. each byte of the note meets one byte of the pad. what leaves the phone looks like noise. the other phone holds the same pad, mixes the noise back, and reads the note.</p>
-                <p data-i18n="lock_spent">those pad bytes are then spent. they cannot hide a second note. that is why the stock only goes down, and why the app shows the cost before you send.</p>
+                <h2 data-i18n="lock_title">How the lock works</h2>
+                <p data-i18n="lock_body">A one-time pad hides a note by mixing it with unused random bytes. Each byte of the note meets one byte of the pad. What leaves the phone looks like noise. The other phone holds the same pad, mixes the noise back, and reads the note.</p>
+                <p data-i18n="lock_spent">Those pad bytes are then spent. They cannot hide a second note. That is why the stock only goes down, and why the app shows the cost before you send.</p>
             </div>
             <form class="xor" id="xor-form">
+                <p class="panel-kicker" data-i18n="lab">A small mixing table</p>
                 <label>
-                    <span data-i18n="try_note">try a short note</span>
+                    <span data-i18n="try_note">Try a short note</span>
                     <input id="xor-input" maxlength="12" value="hello" autocomplete="off" spellcheck="false">
                 </label>
-                <p class="xor-mix" data-i18n="mix">each sealed square is the note mixed with the pad.</p>
+                <p class="xor-mix" data-i18n="mix">Each sealed square is the note mixed with the pad.</p>
                 <div class="xor-grid">
-                    <div>
-                        <p class="xor-label" data-i18n="note">note</p>
+                    <div class="xor-tray">
+                        <p class="xor-label" data-i18n="note">Note</p>
                         <div class="byte-row" id="xor-note"></div>
                     </div>
-                    <div>
-                        <p class="xor-label" data-i18n="pad">pad</p>
+                    <div class="xor-join" aria-hidden="true">xor</div>
+                    <div class="xor-tray">
+                        <p class="xor-label" data-i18n="pad">Pad</p>
                         <div class="byte-row" id="xor-pad"></div>
                     </div>
-                    <div>
-                        <p class="xor-label" data-i18n="sealed">sealed</p>
+                    <div class="xor-join" aria-hidden="true">=</div>
+                    <div class="xor-tray">
+                        <p class="xor-label" data-i18n="sealed">Sealed</p>
                         <div class="byte-row" id="xor-sealed"></div>
                     </div>
                 </div>
@@ -85,30 +108,40 @@
         <section class="chapter lime" id="mailbox">
             <div class="chapter-copy">
                 <p class="chapter-no">03</p>
-                <h2 data-i18n="mail_title">the mailbox waits a week</h2>
-                <p data-i18n="mail_body">a sealed copy waits until the other phone picks it up, or for seven days. the mailbox cannot read the note and cannot prove who wrote it. a note arrives only if both phones come online within a week of each other.</p>
+                <h2 data-i18n="mail_title">The mailbox waits a week</h2>
+                <p data-i18n="mail_body">A sealed copy waits until the other phone picks it up, or for seven days. The mailbox cannot read the note and cannot prove who wrote it. A note arrives only if both phones come online within a week of each other.</p>
             </div>
-            <div class="week" aria-hidden="true">
-                <span></span><span></span><span></span><span class="held"></span><span></span><span></span><span></span>
+            <div class="week-wrap">
+                <div class="week" id="week" aria-hidden="true"></div>
+                <p class="stage-caption" data-i18n="mail_caption">One held day sits inside the seven.</p>
             </div>
         </section>
 
         <section class="chapter ink" id="phone">
             <div class="chapter-copy">
                 <p class="chapter-no">04</p>
-                <h2 data-i18n="phone_title">what the phone can send</h2>
-                <p data-i18n="phone_body">notes, photos, videos, voice messages, circles, and files. the stock is counted one byte at a time and shown in the chat. android 7 or newer. the app can also offer the next release by itself.</p>
+                <h2 data-i18n="phone_title">What the phone can send</h2>
+                <p data-i18n="phone_body">Notes, photos, videos, voice messages, circles, and files. The stock is counted one byte at a time and shown in the chat. Android 7 or newer. The app can also offer the next release by itself.</p>
+                <ul class="kinds" id="kinds"></ul>
                 <div class="download-slot">
                     <a class="download" id="download-end" href="https://github.com/Nergan/luar/releases/latest">
-                        <span data-i18n="download">download for android</span>
-                        <span class="download-meta" id="download-meta-end" data-i18n="latest">latest release</span>
+                        <span data-i18n="download">Download for Android</span>
+                        <span class="download-meta" id="download-meta-end" data-i18n="latest">Latest release</span>
                     </a>
                 </div>
-                <p class="source"><a href="https://github.com/Nergan/luar" data-i18n="source">source on github</a></p>
+                <p class="source"><a href="https://github.com/Nergan/luar" data-i18n="source">Source on GitHub</a></p>
             </div>
-            <div class="sheet spent-sheet" id="spent-sheet" aria-hidden="true"></div>
+            <div class="hero-pad">
+                <p class="sheet-caption" data-i18n="spent_sheet">A sheet after notes</p>
+                <div class="sheet spent-sheet" id="spent-sheet" aria-hidden="true"></div>
+                <p class="sheet-note" data-i18n="spent_note">Spent cells stay empty. The stock does not grow back.</p>
+            </div>
         </section>
     </main>
+
+    <footer class="foot ink">
+        <p data-i18n="foot">Two phones. One pad. Each byte is used once.</p>
+    </footer>
 
     <script src="/luar/scripts/app.js"></script>
 </body>

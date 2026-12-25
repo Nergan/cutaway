@@ -13,10 +13,15 @@ def test_luar_landing_is_served_with_the_six_languages_and_the_release_fallback(
     style = (ROOT / "luar" / "static" / "style.css").read_text(encoding="utf-8")
     assert 'lang="en"' in page
     assert "https://github.com/Nergan/luar/releases/latest" in page
+    assert "favicon-round.png" in page
+    assert "Two phones keep one pad." in page
     assert 'const LANGS = ["en", "ru", "pt", "zh", "ja", "ko"]' in script
     assert "releases/latest" in script
+    assert "Two phones keep one pad." in script
     assert "#1e1e1e" in style
     assert "#defbac" in style
+    assert "scrollbar-color" in style
+    assert ".lime ::selection" in style
 
     client = TestClient(app)
     home = client.get("/luar/", follow_redirects=False)
