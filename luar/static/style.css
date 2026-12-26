@@ -51,7 +51,7 @@ body {
     background: var(--ink);
     color: var(--lime);
     font: 18px/1.6 Onest, "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "Noto Sans JP", "Noto Sans KR", "Microsoft YaHei", sans-serif;
-    padding-bottom: 90px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
     overflow-x: hidden;
 }
 
@@ -68,10 +68,35 @@ body::before {
 }
 
 section {
+    position: relative;
     max-width: 960px;
     margin: auto;
     padding: 12vh 22px;
     min-height: 70vh;
+}
+
+section::before,
+section::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-color: var(--lime);
+    border-style: solid;
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+section::before {
+    top: 28px;
+    left: 22px;
+    border-width: 1px 0 0 1px;
+}
+
+section::after {
+    right: 22px;
+    bottom: 28px;
+    border-width: 0 1px 1px 0;
 }
 
 h1,
@@ -92,6 +117,18 @@ h2 {
     margin-bottom: 24px;
 }
 
+h2::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 12px;
+    border: 1px solid var(--lime);
+    border-radius: 50%;
+    box-shadow: 9px 0 0 -4px var(--lime);
+    vertical-align: 0.18em;
+}
+
 p {
     max-width: 36em;
 }
@@ -100,45 +137,32 @@ p {
     margin-bottom: 18px;
 }
 
-#lens {
-    position: relative;
-    margin-top: 36px;
-    height: 460px;
-    overflow: hidden;
-    cursor: crosshair;
-    touch-action: none;
-    border: 1px solid var(--lime);
-    border-radius: 32px;
+#s0 {
+    min-height: 0;
+    padding-bottom: 6vh;
 }
 
-#lens pre {
-    position: absolute;
-    inset: 0;
-    font: 16px/28px monospace;
-    white-space: pre;
-    overflow: hidden;
+#s1 {
+    padding-top: 8vh;
 }
 
-#noise {
-    opacity: 0.45;
+.ribbon {
+    width: 100%;
+    max-width: none;
+    height: 48px;
+    margin: 0;
+    padding: 0;
 }
 
-#clear {
-    position: absolute;
-    inset: 0;
-    background: var(--ink);
-    clip-path: circle(140px at var(--x, 50%) var(--y, 45%));
-}
-
-#lens canvas {
+.ribbon canvas {
     display: block;
     width: 100%;
-    height: 100%;
-    margin: 0;
+    height: 48px;
     border: 0;
     border-radius: 0;
-    object-fit: cover;
-    cursor: crosshair;
+    background: none;
+    cursor: default;
+    touch-action: pan-y;
 }
 
 button,
@@ -265,7 +289,7 @@ dd {
 
 nav {
     position: fixed;
-    bottom: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
     left: 50%;
     translate: -50%;
     display: flex;
@@ -367,12 +391,79 @@ nav a.on::before {
 }
 
 @media (max-width: 640px) {
-    #lens {
-        height: 320px;
+    body {
+        font-size: 16px;
+    }
+
+    section {
+        min-height: 0;
+        padding: 9vh 16px;
+    }
+
+    section::before {
+        left: 16px;
+    }
+
+    section::after {
+        right: 16px;
+    }
+
+    #s0 {
+        padding-top: 10vh;
+        padding-bottom: 5vh;
+    }
+
+    #s1 {
+        padding-top: 7vh;
+    }
+
+    .ribbon,
+    .ribbon canvas {
+        height: 40px;
+    }
+
+    .play {
+        border-radius: 20px;
     }
 
     .play canvas {
-        height: 340px;
+        height: 280px;
+    }
+
+    .play div {
+        justify-content: center;
+    }
+
+    .play button {
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+
+    li {
+        grid-template-columns: 1fr;
+        padding: 18px 0;
+    }
+
+    .cta {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn,
+    .repo {
+        width: 100%;
+        padding: 14px 24px;
+        text-align: center;
+    }
+
+    nav {
+        gap: 2px;
+        padding: 6px 8px;
+    }
+
+    #moon {
+        width: 26px;
+        height: 26px;
     }
 
     nav a {
@@ -380,9 +471,19 @@ nav a.on::before {
         height: 22px;
     }
 
-    .btn,
-    .repo {
-        padding: 14px 24px;
+    #lm {
+        right: 0;
+    }
+}
+
+@media (max-width: 380px) {
+    nav a {
+        width: 18px;
+        height: 18px;
+    }
+
+    #lang button {
+        padding: 4px 10px;
     }
 }
 

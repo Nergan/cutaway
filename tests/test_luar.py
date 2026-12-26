@@ -27,7 +27,10 @@ def test_luar_landing_is_served_with_the_six_languages_and_the_release_fallback(
     assert "luar — 匿名のメッセンジャー" in script
     assert "luar — 익명 메신저" in script
     assert "How do I sign up?" in script
-    assert "Repository" in page
+    assert "GitHub" in page
+    assert "Repository" not in page
+    assert page.count('class="ribbon"') == 2
+    assert 'id="lens"' not in page
     assert "#1e1e1e" in style
     assert "#defbac" in style
     assert "scrollbar-color" in style

@@ -18,7 +18,7 @@ const COPY = {
         close_title: "All you need now is someone to talk to",
         close_body: "Install luar on your phone and on your friend’s, then connect the two the next time you meet.",
         download: "Download for Android",
-        repo: "Repository",
+        repo: "GitHub",
         latest: "Latest release",
         looking: "Looking up the latest release",
         language: "Language",
@@ -50,7 +50,7 @@ const COPY = {
         close_title: "Осталось найти собеседника",
         close_body: "Установите luar себе и человеку, с которым хотите переписываться, а когда увидитесь, соедините телефоны.",
         download: "Скачать для Android",
-        repo: "Репозиторий",
+        repo: "GitHub",
         latest: "Последний релиз",
         looking: "Ищу последний релиз",
         language: "Язык",
@@ -82,7 +82,7 @@ const COPY = {
         close_title: "Agora só falta alguém para conversar",
         close_body: "Instale o luar no seu telefone e no do seu amigo, e conectem os dois na próxima vez que se encontrarem.",
         download: "Baixar para Android",
-        repo: "Repositório",
+        repo: "GitHub",
         latest: "Último lançamento",
         looking: "Procurando o último lançamento",
         language: "Idioma",
@@ -114,7 +114,7 @@ const COPY = {
         close_title: "现在只差一个可以说话的人",
         close_body: "把 luar 装到你的手机和对方的手机上，下次见面时把两部手机连起来。",
         download: "下载 Android 版",
-        repo: "代码仓库",
+        repo: "GitHub",
         latest: "最新版本",
         looking: "正在查找最新版本",
         language: "语言",
@@ -146,7 +146,7 @@ const COPY = {
         close_title: "あとは話す相手を見つけるだけ",
         close_body: "luar を自分の電話と相手の電話に入れ、次に会ったときに二つの電話をつないでください。",
         download: "Android 版をダウンロード",
-        repo: "リポジトリ",
+        repo: "GitHub",
         latest: "最新リリース",
         looking: "最新リリースを探しています",
         language: "言語",
@@ -178,7 +178,7 @@ const COPY = {
         close_title: "이제 이야기할 사람만 있으면 됩니다",
         close_body: "luar를 당신 전화와 상대 전화에 설치하고, 다음에 만날 때 두 전화를 연결하세요.",
         download: "Android용 내려받기",
-        repo: "저장소",
+        repo: "GitHub",
         latest: "최신 릴리스",
         looking: "최신 릴리스를 찾는 중",
         language: "언어",
@@ -211,10 +211,6 @@ let g;
 function currentLang() {
     const saved = localStorage.getItem("luar-lang");
     return LANGS.includes(saved) ? saved : "en";
-}
-
-function noise() {
-    $("#noise").textContent = Array.from({ length: 17 }, () => Array.from({ length: 130 }, () => "01#%&?x+=/<>"[rnd(12)]).join("")).join("\n");
 }
 
 function fillList(node, rows, tagName) {
@@ -320,69 +316,78 @@ function Ln(...points) {
     g.stroke();
 }
 
-function paintArt() {
-    const art = $("#art");
-    g = art.getContext("2d");
-    art.width = 960;
-    art.height = 460;
-    g.strokeStyle = "#defbac";
-    for (let i = 0; i < 220; i += 1) D(rnd(960), rnd(300), Math.random() * 1.8);
-    g.setLineDash([14, 7, 3, 7]);
-    for (let i = 0; i < 64; i += 1) {
-        const q = i / 10.2;
-        Ln(480 + Math.cos(q) * 125, 150 + Math.sin(q) * 125, 480 + Math.cos(q) * (200 + rnd(300)), 150 + Math.sin(q) * (200 + rnd(300)));
-    }
-    g.setLineDash([]);
-    D(480, 150, 105);
-    for (let i = 0; i < 500; i += 1) {
-        const q = rnd(628) / 100;
-        const r = Math.random() ** 2 * 100;
-        D(510 + Math.cos(q) * r * 0.7, 135 + Math.sin(q) * r * 0.7, 1.5, "#1e1e1e");
-    }
-    for (let n = 0; n < 3; n += 1) {
-        const path = [];
-        for (let x = 0; x <= 960; x += 40) path.push(x, 270 + n * 35 - Math.abs(Math.sin(x / 130 + n * 2)) * 80 + rnd(18));
-        g.fillStyle = "#1e1e1e";
-        g.beginPath();
-        g.moveTo(0, 460);
-        for (let i = 0; i < path.length; i += 2) g.lineTo(path[i], path[i + 1]);
-        g.lineTo(960, 460);
-        g.fill();
-        Ln(...path);
-        for (let i = 0; i < path.length; i += 2) Ln(path[i], path[i + 1] + 6, path[i] - 12, path[i + 1] + 34);
-    }
-    for (let i = 0; i < 7; i += 1) {
-        const path = [];
-        for (let x = 0; x <= 960; x += 20) path.push(x, 385 + i * 12 + Math.sin(x / 60 + i) * 7);
-        Ln(...path);
-    }
+function startRibbons() {
+    const ribbons = [...document.querySelectorAll(".ribbon canvas")].map((canvas, index) => ({
+        canvas,
+        ctx: canvas.getContext("2d"),
+        phase: index * 1.7,
+        dir: index ? -1 : 1,
+    }));
+    const paint = (time) => {
+        ribbons.forEach((ribbon) => paintRibbon(ribbon, time));
+        if (!reduceMotion) requestAnimationFrame(paint);
+    };
+    paint(0);
+    addEventListener("resize", () => paint(performance.now()));
 }
 
-function bindLens() {
-    const lens = $("#lens");
-    const clear = $("#clear");
-    let touched = false;
-    const move = (event) => {
-        const box = lens.getBoundingClientRect();
-        clear.style.setProperty("--x", `${event.clientX - box.left}px`);
-        clear.style.setProperty("--y", `${event.clientY - box.top}px`);
-    };
-    lens.addEventListener("pointermove", move);
-    lens.addEventListener("pointerdown", move);
-    lens.addEventListener("pointerenter", () => {
-        touched = true;
-    });
-    if (!reduceMotion) {
-        const drift = (time) => {
-            if (!touched) {
-                clear.style.setProperty("--x", `${50 + Math.sin(time / 2000) * 30}%`);
-                clear.style.setProperty("--y", `${45 + Math.cos(time / 1500) * 20}%`);
-            }
-            requestAnimationFrame(drift);
-        };
-        requestAnimationFrame(drift);
-        setInterval(noise, 900);
+function paintRibbon(ribbon, time) {
+    const canvas = ribbon.canvas;
+    const ctx = canvas.getContext("2d");
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const ratio = devicePixelRatio || 1;
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
     }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const t = reduceMotion ? 1600 + ribbon.phase * 500 : time;
+    const mid = height / 2;
+    ctx.strokeStyle = "#defbac";
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.moveTo(0, 7);
+    ctx.lineTo(width, 7);
+    ctx.moveTo(0, height - 7);
+    ctx.lineTo(width, height - 7);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 8) {
+        const y = mid + Math.sin(x / 46 + t / 700 * ribbon.dir + ribbon.phase) * (height * 0.22);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const moons = Math.max(7, Math.ceil(width / 140));
+    for (let i = 0; i < moons; i += 1) {
+        const travel = ((t / 28) * ribbon.dir + i * (width / moons) + ribbon.phase * 40) % (width + 40);
+        const x = travel < 0 ? travel + width + 40 : travel - 20;
+        const y = mid + Math.sin(x / 46 + t / 700 * ribbon.dir + ribbon.phase) * (height * 0.22);
+        const r = 5 + (i % 3);
+        ctx.fillStyle = "#defbac";
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "#1e1e1e";
+        ctx.beginPath();
+        ctx.arc(x + r * 0.45 * ribbon.dir, y - 0.6, r * 0.78, 0, 7);
+        ctx.fill();
+    }
+    const eclipse = ((t / 18) * ribbon.dir + ribbon.phase * 80) % (width + 60);
+    const ex = eclipse < 0 ? eclipse + width + 60 : eclipse - 30;
+    ctx.strokeStyle = "#defbac";
+    ctx.beginPath();
+    ctx.arc(ex, mid, 11, 0, 7);
+    ctx.stroke();
+    ctx.setLineDash([3, 7]);
+    ctx.beginPath();
+    ctx.arc(ex, mid, 17 + Math.sin(t / 240) * 2, 0, 7);
+    ctx.stroke();
+    ctx.setLineDash([]);
 }
 
 function bindNav() {
@@ -607,9 +612,7 @@ function startGame() {
 }
 
 buildLangs();
-noise();
-paintArt();
-bindLens();
+startRibbons();
 bindNav();
 applyLang(lang);
 loadRelease();
