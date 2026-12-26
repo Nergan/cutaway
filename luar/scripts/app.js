@@ -202,7 +202,6 @@ const COPY = {
 
 const $ = (selector) => document.querySelector(selector);
 const rnd = (n) => (Math.random() * n) | 0;
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let lang = currentLang();
 let release = null;
@@ -314,80 +313,6 @@ function Ln(...points) {
     g.beginPath();
     for (let i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
     g.stroke();
-}
-
-function startRibbons() {
-    const ribbons = [...document.querySelectorAll(".ribbon canvas")].map((canvas, index) => ({
-        canvas,
-        ctx: canvas.getContext("2d"),
-        phase: index * 1.7,
-        dir: index ? -1 : 1,
-    }));
-    const paint = (time) => {
-        ribbons.forEach((ribbon) => paintRibbon(ribbon, time));
-        if (!reduceMotion) requestAnimationFrame(paint);
-    };
-    paint(0);
-    addEventListener("resize", () => paint(performance.now()));
-}
-
-function paintRibbon(ribbon, time) {
-    const canvas = ribbon.canvas;
-    const ctx = canvas.getContext("2d");
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    const ratio = devicePixelRatio || 1;
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
-    }
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    const t = reduceMotion ? 1600 + ribbon.phase * 500 : time;
-    const mid = height / 2;
-    ctx.strokeStyle = "#defbac";
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.55;
-    ctx.beginPath();
-    ctx.moveTo(0, 7);
-    ctx.lineTo(width, 7);
-    ctx.moveTo(0, height - 7);
-    ctx.lineTo(width, height - 7);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    for (let x = 0; x <= width; x += 8) {
-        const y = mid + Math.sin(x / 46 + t / 700 * ribbon.dir + ribbon.phase) * (height * 0.22);
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    const moons = Math.max(7, Math.ceil(width / 140));
-    for (let i = 0; i < moons; i += 1) {
-        const travel = ((t / 28) * ribbon.dir + i * (width / moons) + ribbon.phase * 40) % (width + 40);
-        const x = travel < 0 ? travel + width + 40 : travel - 20;
-        const y = mid + Math.sin(x / 46 + t / 700 * ribbon.dir + ribbon.phase) * (height * 0.22);
-        const r = 5 + (i % 3);
-        ctx.fillStyle = "#defbac";
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, 7);
-        ctx.fill();
-        ctx.fillStyle = "#1e1e1e";
-        ctx.beginPath();
-        ctx.arc(x + r * 0.45 * ribbon.dir, y - 0.6, r * 0.78, 0, 7);
-        ctx.fill();
-    }
-    const eclipse = ((t / 18) * ribbon.dir + ribbon.phase * 80) % (width + 60);
-    const ex = eclipse < 0 ? eclipse + width + 60 : eclipse - 30;
-    ctx.strokeStyle = "#defbac";
-    ctx.beginPath();
-    ctx.arc(ex, mid, 11, 0, 7);
-    ctx.stroke();
-    ctx.setLineDash([3, 7]);
-    ctx.beginPath();
-    ctx.arc(ex, mid, 17 + Math.sin(t / 240) * 2, 0, 7);
-    ctx.stroke();
-    ctx.setLineDash([]);
 }
 
 function bindNav() {
@@ -612,7 +537,6 @@ function startGame() {
 }
 
 buildLangs();
-startRibbons();
 bindNav();
 applyLang(lang);
 loadRelease();

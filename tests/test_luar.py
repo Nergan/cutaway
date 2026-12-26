@@ -30,6 +30,9 @@ def test_luar_landing_is_served_with_the_six_languages_and_the_release_fallback(
     assert "GitHub" in page
     assert "Repository" not in page
     assert page.count('class="ribbon"') == 2
+    assert "<canvas></canvas>" not in page
+    assert "paintRibbon" not in script
+    assert "background: var(--lime)" in style
     assert 'id="lens"' not in page
     assert "#1e1e1e" in style
     assert "#defbac" in style
