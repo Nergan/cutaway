@@ -93,7 +93,7 @@ Some directories exist only in the GitHub monorepo for local work and CI. They a
 
 #### 11. [Luar](./luar/) (One-time pad messenger)
 
-* **Description:** The landing for the Luar messenger. The card on the home page sits between mods and mitedj and opens `/luar`. The page uses the app's two colours, explains the one-time pad in ordinary language, and downloads the latest Android apk from GitHub releases. It starts in English and can switch to the same six languages as Netlazy.
+* **Description:** The landing for the Luar messenger. The card on the home page sits between mods and mitedj and opens `/luar`. The page uses the app's two colours, explains the one-time pad in ordinary language, downloads the latest Android apk from GitHub releases, and links to the repository. It starts in English and can switch to the same six languages as Netlazy.
 
 #### 12. [MiteDJ](./mitedj/) (Shared YouTube queue)
 

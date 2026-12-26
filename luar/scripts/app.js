@@ -1,549 +1,286 @@
 const LANGS = ["en", "ru", "pt", "zh", "ja", "ko"];
-const LABELS = { en: "en", ru: "ru", pt: "pt", zh: "中文", ja: "日本語", ko: "한국어" };
+const LABELS = { en: "EN", ru: "RU", pt: "PT", zh: "中文", ja: "日本語", ko: "한국어" };
+const NAMES = { en: "English", ru: "Русский", pt: "Português", zh: "中文", ja: "日本語", ko: "한국어" };
 const RELEASES = "https://api.github.com/repos/Nergan/luar/releases/latest";
 const FALLBACK = "https://github.com/Nergan/luar/releases/latest";
-const KIND_KEYS = ["kind_notes", "kind_photos", "kind_videos", "kind_voice", "kind_circles", "kind_files"];
+const REPO = "https://github.com/Nergan/luar";
 
 const COPY = {
     en: {
-        kicker: "A messenger for two phones",
-        headline: "Messages only the other phone can read",
-        lede: "Meet nearby, share a one-time pad over Bluetooth, and write. Notes, photos, and voice stay between those two phones.",
+        headline: "luar — an anonymous messenger",
+        why_title: "Why would I need another messenger?",
+        why_body: "Most messengers protect chats with short keys and count on the fact that guessing one would take an incredibly long time. luar works differently and uses a one-time pad: each message spends a random key of the same length, which is never used again.",
+        byte_1: "Here it is with a single byte. Say you are sending 00110010, and you and your friend already hold the same random byte, 11000101. The phone compares them bit by bit and writes a one where they differ and a zero where they match (this is called XOR). The result is 11110111, and that is what travels over the internet.",
+        byte_2: "Your friend does the same with their copy of the key and gets 00110010 back. Anyone who intercepts the message learns nothing from it, because without the key it could stand for any other byte. Both phones then erase the spent key.",
+        simple_title: "If it’s that simple, why doesn’t everyone do it?",
+        simple_body: "Mostly because it isn’t very convenient. If the key is truly random, known only to the two of you and used once, even the most powerful computer cannot decrypt the chat. But each of those conditions has to be met honestly, and this is how we handle them.",
+        play_title: "See how it works",
+        close_title: "All you need now is someone to talk to",
+        close_body: "Install luar on your phone and on your friend’s, then connect the two the next time you meet.",
         download: "Download for Android",
+        repo: "Repository",
         latest: "Latest release",
         looking: "Looking up the latest release",
-        meta_account: "No account",
-        meta_meet: "Meet nearby",
-        meta_android: "Android 7 or newer",
-        fresh_sheet: "A full pad, ready for the first note",
-        fresh_note: "The chat starts with a stock of unused bytes. Each send spends some of them.",
-        meet_title: "Start a chat with someone beside you",
-        asks: "Asks",
-        accepts: "Accepts",
-        meet_body: "luar does not ask for a phone number or an account. One phone finds the other nearby and asks. The other accepts, both choose the same stock, and the pad travels once over Bluetooth. The chat opens only after both phones hold the same bytes.",
-        meet_step_1: "Open the nearby list and pick the other phone.",
-        meet_step_2: "Accept the request and choose the same stock.",
-        meet_step_3: "Wait until both phones have the pad, then write.",
-        meet_caption: "The pad is handed over once, while you are together.",
-        lock_title: "A copied note stays closed",
-        lock_body: "Each note is mixed with unused bytes from the pad. What leaves the phone looks like noise. Only the other phone has the same pad, so only that phone can turn the noise back into the note.",
-        lock_spent: "Those bytes are spent after one use. The app shows the cost before you send, and the stock only goes down.",
-        lab: "See a note turn into noise",
-        try_note: "Type a short note",
-        mix: "The sealed row is the note mixed with the pad.",
-        note: "Note",
-        pad: "Pad",
-        sealed: "Sealed",
-        mail_title: "Write even if the other phone is offline",
-        mail_body: "The sealed note waits until the other phone picks it up, or for seven days. The mailbox cannot read the note. After pickup, or after the week, the copy is gone.",
-        mail_caption: "The other phone has a week to come online.",
-        phone_title: "Send the things a chat is for",
-        phone_body: "Notes, photos, videos, voice messages, circles, and files. The remaining stock stays visible in the chat, so a large photo is never a surprise.",
-        kind_notes: "Notes",
-        kind_photos: "Photos",
-        kind_videos: "Videos",
-        kind_voice: "Voice messages",
-        kind_circles: "Circles",
-        kind_files: "Files",
-        spent_sheet: "The stock after a few notes",
-        spent_note: "Spent cells stay empty. Meet again when you want to add more.",
-        who_title: "For a chat between two people",
-        who_body: "luar fits a conversation that should start in person and stay on the two phones.",
-        who_1: "Two people who can meet nearby.",
-        who_2: "Anyone who does not want an account or a phone number.",
-        who_3: "A chat whose text should stay on the phones.",
-        faq_title: "Questions before you install",
-        faq_q1: "Do I need an account or a phone number?",
-        faq_a1: "No. The chat starts when two phones meet over Bluetooth.",
-        faq_q2: "What if the other phone is offline?",
-        faq_a2: "The sealed note waits up to seven days. If the other phone stays away longer, the copy is deleted.",
-        faq_q3: "Can the mailbox read the note?",
-        faq_a3: "No. It keeps a sealed copy and cannot open it. The text stays on the two phones.",
-        faq_q4: "What happens when the pad runs out?",
-        faq_a4: "Meet again and add more luarzinho. Bytes that were already spent do not come back.",
-        faq_q5: "Which phones can install luar?",
-        faq_a5: "Android 7 or newer. The button downloads the latest apk.",
-        close_kicker: "Ready when you are",
-        close_title: "Meet once, then write.",
-        source: "Source on GitHub",
-        foot: "luar keeps the note on the two phones.",
         language: "Language",
+        rules: [
+            ["The key has to be random", "Modern phones handle this well. The key is made right on your device by its random number generator, and the server takes no part."],
+            ["And at least as long as the message", "So it takes up storage. The two of you choose how much each chat gets when you meet, and before you send, the app shows how much your text, photo or voice note will use."],
+            ["It can only be used once", "As soon as part of the key is spent, the app erases it on both phones, so it can’t be used again."],
+            ["And it has to be handed over privately", "This is the hardest condition, and the reason we ask you to meet. Yes, Bluetooth can be intercepted by someone standing very close, but our paranoia hasn’t gone that far yet. When the supply runs out, you’ll have to meet again. It isn’t very convenient, but it is a good excuse :^)"],
+        ],
+        faq: [
+            ["How do I sign up?", "There is no separate sign-up. Your account is tied to your phone."],
+            ["Is there an iPhone or desktop version?", "No, luar runs only on Android 7 and newer."],
+            ["Where are chats kept?", "On your phones. The server only takes the encrypted message and holds it until your friend picks it up."],
+            ["Is it P2P?", "No. The phones talk directly when you meet, and messages go through the server afterwards."],
+            ["What if my friend stays offline?", "The server keeps a message for seven days and then deletes it, so it never arrives."],
+            ["Can the server read messages?", "No, it has no key. To the server they are random bytes, just as they would be to anyone intercepting them."],
+        ],
+        game: { n: ["Mo", "Pip"], to: ["Mo → Pip", "Pip → Mo"], meet: "Meet up", part: "Part ways" },
     },
     ru: {
-        kicker: "Мессенджер для двух телефонов",
-        headline: "Сообщения, которые откроет только второй телефон",
-        lede: "Встретьтесь рядом, передайте одноразовый запас по Bluetooth и пишите. Записки, фото и голос остаются между этими двумя телефонами.",
+        headline: "luar — анонимный мессенджер",
+        why_title: "Зачем мне ещё один мессенджер?",
+        why_body: "В большинстве мессенджеров переписку защищают короткие ключи, и расчёт строится на том, что подбирать их пришлось бы невероятно долго. luar устроен иначе и использует одноразовый блокнот: на каждое сообщение тратится случайный ключ такой же длины, который больше никогда не повторится.",
+        byte_1: "Вот как это выглядит на одном байте. Допустим, вы отправляете 00110010, а у вас и у собеседника заранее лежит одинаковый случайный байт 11000101. Телефон сравнивает их бит за битом и пишет единицу там, где биты разные, и ноль там, где совпадают (это называется XOR). Получается 11110111, и именно это уходит через интернет.",
+        byte_2: "Собеседник проделывает то же самое со своей копией ключа и получает обратно 00110010. Тому, кто перехватил сообщение по дороге, оно ничего не скажет, ведь без ключа за ним может скрываться любой другой байт. А потраченный ключ оба телефона стирают.",
+        simple_title: "Если всё так просто, почему так делают не все?",
+        simple_body: "В основном потому, что этим не очень удобно пользоваться. Если ключ по-настоящему случайный, есть только у вас двоих и используется один раз, такую переписку не расшифровать даже самым мощным компьютером. Но все эти условия нужно честно выполнять, и вот как мы с ними обходимся.",
+        play_title: "Посмотрите, как это работает",
+        close_title: "Осталось найти собеседника",
+        close_body: "Установите luar себе и человеку, с которым хотите переписываться, а когда увидитесь, соедините телефоны.",
         download: "Скачать для Android",
+        repo: "Репозиторий",
         latest: "Последний релиз",
         looking: "Ищу последний релиз",
-        meta_account: "Без аккаунта",
-        meta_meet: "Встреча рядом",
-        meta_android: "Android 7 и новее",
-        fresh_sheet: "Полный запас для первой записки",
-        fresh_note: "Чат начинается с запасом свободных байтов. Каждая отправка тратит часть из них.",
-        meet_title: "Чат с тем, кто стоит рядом",
-        asks: "Просит",
-        accepts: "Принимает",
-        meet_body: "luar не просит номер телефона и аккаунт. Один телефон находит другой рядом и отправляет просьбу. Второй принимает, оба выбирают один запас, и байты один раз уходят по Bluetooth. Чат открывается только когда у обоих телефонов одни и те же байты.",
-        meet_step_1: "Откройте список рядом и выберите второй телефон.",
-        meet_step_2: "Примите просьбу и выберите один и тот же запас.",
-        meet_step_3: "Дождитесь, пока запас будет у обоих, и пишите.",
-        meet_caption: "Запас передают один раз, пока вы рядом.",
-        lock_title: "Скопированная записка остаётся закрытой",
-        lock_body: "Каждая записка смешивается со свободными байтами запаса. С телефона уходит шум. Тот же запас есть только у второго телефона, поэтому только он может вернуть из шума записку.",
-        lock_spent: "Эти байты тратятся один раз. Приложение показывает цену до отправки, и запас только уменьшается.",
-        lab: "Посмотрите, как записка становится шумом",
-        try_note: "Напишите короткую записку",
-        mix: "Закрытый ряд — это записка, смешанная с запасом.",
-        note: "Записка",
-        pad: "Запас",
-        sealed: "Закрыто",
-        mail_title: "Пишите, даже если второй телефон не в сети",
-        mail_body: "Закрытая записка ждёт, пока второй телефон её заберёт, или семь дней. Почта не может прочитать записку. После получения или через неделю копии уже нет.",
-        mail_caption: "У второго телефона есть неделя, чтобы выйти в сеть.",
-        phone_title: "Отправляйте то, ради чего открывают чат",
-        phone_body: "Записки, фото, видео, голосовые, кружки и файлы. Остаток запаса виден в чате, поэтому большое фото не становится неожиданностью.",
-        kind_notes: "Записки",
-        kind_photos: "Фото",
-        kind_videos: "Видео",
-        kind_voice: "Голосовые",
-        kind_circles: "Кружки",
-        kind_files: "Файлы",
-        spent_sheet: "Запас после нескольких записок",
-        spent_note: "Потраченные клетки остаются пустыми. Встретьтесь снова, когда захотите добавить запас.",
-        who_title: "Для чата между двумя людьми",
-        who_body: "luar подходит разговору, который начинается при встрече и остаётся на двух телефонах.",
-        who_1: "Двоим, которые могут встретиться рядом.",
-        who_2: "Тем, кому не нужен аккаунт и номер телефона.",
-        who_3: "Чату, чей текст должен остаться на телефонах.",
-        faq_title: "Вопросы перед установкой",
-        faq_q1: "Нужен ли аккаунт или номер телефона?",
-        faq_a1: "Нет. Чат начинается, когда два телефона встречаются по Bluetooth.",
-        faq_q2: "Что если второй телефон не в сети?",
-        faq_a2: "Закрытая записка ждёт до семи дней. Если второй телефон так и не выйдет в сеть, копия удаляется.",
-        faq_q3: "Может ли почта прочитать записку?",
-        faq_a3: "Нет. Она хранит закрытую копию и не может её открыть. Текст остаётся на двух телефонах.",
-        faq_q4: "Что будет, когда запас кончится?",
-        faq_a4: "Встретьтесь снова и добавьте luarzinho. Уже потраченные байты не возвращаются.",
-        faq_q5: "На какие телефоны можно поставить luar?",
-        faq_a5: "На Android 7 и новее. Кнопка скачивает последний apk.",
-        close_kicker: "Можно начинать",
-        close_title: "Встретьтесь один раз и пишите.",
-        source: "Исходники на GitHub",
-        foot: "luar оставляет записку на двух телефонах.",
         language: "Язык",
+        rules: [
+            ["Ключ должен быть случайным", "С этим у современных телефонов давно нет проблем. Ключ создаётся прямо на вашем устройстве его генератором случайных чисел, и сервер в этом не участвует."],
+            ["И не короче самого сообщения", "Поэтому он занимает место в памяти. Сколько отдать под каждый чат, вы решаете вдвоём при встрече, а перед отправкой приложение покажет, сколько запаса уйдёт на ваш текст, фото или голосовое."],
+            ["Использовать его можно один раз", "Как только часть ключа потрачена, приложение стирает её на обоих телефонах, так что пустить её в дело повторно уже не получится."],
+            ["И передать так, чтобы никто не подсмотрел", "Это самое тяжёлое условие, и из-за него мы просим вас встретиться вживую. Да, Bluetooth тоже можно перехватить, если стоять совсем рядом, но так далеко наша паранойя пока не зашла. Когда запас кончится, придётся увидеться снова. Это не очень удобно, зато есть лишний повод :^)"],
+        ],
+        faq: [
+            ["Как зарегистрироваться?", "Отдельной регистрации нет, аккаунт привязан к вашему телефону."],
+            ["А на iPhone или компьютере он есть?", "Нет, luar работает только на Android, начиная с седьмой версии."],
+            ["Где хранится переписка?", "На ваших телефонах. Сервер только принимает зашифрованное сообщение и держит его, пока собеседник не заберёт."],
+            ["Это P2P?", "Нет. Напрямую телефоны общаются при встрече, а сообщения потом идут через сервер."],
+            ["Что будет, если собеседник долго не заходит?", "Сервер хранит сообщение семь дней и потом удаляет. Если за это время он так и не появится в сети, сообщение до него не дойдёт."],
+            ["Может ли сервер прочитать сообщения?", "Нет, ключа у него нет. Для сервера это такой же случайный набор байтов, как и для любого, кто попробует их перехватить."],
+        ],
+        game: { n: ["Мо", "Пип"], to: ["Мо → Пип", "Пип → Мо"], meet: "Встретиться", part: "Разойтись" },
     },
     pt: {
-        kicker: "Um mensageiro para dois telefones",
-        headline: "Mensagens que só o outro telefone lê",
-        lede: "Encontrem-se por perto, compartilhem um bloco de uso único por Bluetooth e escrevam. Notas, fotos e voz ficam entre esses dois telefones.",
+        headline: "luar — um mensageiro anônimo",
+        why_title: "Por que eu precisaria de mais um mensageiro?",
+        why_body: "A maioria dos mensageiros protege a conversa com chaves curtas e conta com o fato de que adivinhar uma delas levaria um tempo incrivelmente longo. O luar funciona de outro jeito e usa um bloco de uso único: cada mensagem gasta uma chave aleatória do mesmo tamanho, que nunca se repete.",
+        byte_1: "Veja isso com um único byte. Digamos que você envia 00110010, e você e seu amigo já têm o mesmo byte aleatório, 11000101. O telefone compara os dois bit a bit e escreve um onde eles diferem e zero onde coincidem (isso se chama XOR). O resultado é 11110111, e é isso que viaja pela internet.",
+        byte_2: "Seu amigo faz o mesmo com a cópia da chave e recupera 00110010. Quem interceptar a mensagem não aprende nada com ela, porque sem a chave ela poderia representar qualquer outro byte. Os dois telefones então apagam a chave gasta.",
+        simple_title: "Se é tão simples, por que nem todo mundo faz assim?",
+        simple_body: "Principalmente porque não é muito cômodo. Se a chave for de fato aleatória, conhecida só por vocês dois e usada uma vez, nem o computador mais potente consegue decifrar a conversa. Mas cada uma dessas condições precisa ser cumprida de verdade, e é assim que lidamos com elas.",
+        play_title: "Veja como funciona",
+        close_title: "Agora só falta alguém para conversar",
+        close_body: "Instale o luar no seu telefone e no do seu amigo, e conectem os dois na próxima vez que se encontrarem.",
         download: "Baixar para Android",
+        repo: "Repositório",
         latest: "Último lançamento",
         looking: "Procurando o último lançamento",
-        meta_account: "Sem conta",
-        meta_meet: "Encontro por perto",
-        meta_android: "Android 7 ou mais novo",
-        fresh_sheet: "Um bloco cheio, pronto para a primeira nota",
-        fresh_note: "O chat começa com bytes livres. Cada envio gasta uma parte deles.",
-        meet_title: "Comece o chat com quem está ao lado",
-        asks: "Pede",
-        accepts: "Aceita",
-        meet_body: "O luar não pede número de telefone nem conta. Um telefone encontra o outro por perto e pede. O outro aceita, os dois escolhem o mesmo estoque, e o bloco segue uma vez por Bluetooth. O chat só abre depois que os dois telefones têm os mesmos bytes.",
-        meet_step_1: "Abra a lista próxima e escolha o outro telefone.",
-        meet_step_2: "Aceite o pedido e escolham o mesmo estoque.",
-        meet_step_3: "Esperem até os dois terem o bloco e escrevam.",
-        meet_caption: "O bloco passa uma vez, enquanto vocês estão juntos.",
-        lock_title: "Uma nota copiada continua fechada",
-        lock_body: "Cada nota se mistura com bytes livres do bloco. O que sai do telefone parece ruído. Só o outro telefone tem o mesmo bloco, então só ele devolve a nota.",
-        lock_spent: "Esses bytes gastam-se uma vez. O aplicativo mostra o custo antes do envio, e o estoque só diminui.",
-        lab: "Veja uma nota virar ruído",
-        try_note: "Escreva uma nota curta",
-        mix: "A linha fechada é a nota misturada com o bloco.",
-        note: "Nota",
-        pad: "Bloco",
-        sealed: "Fechado",
-        mail_title: "Escreva mesmo se o outro telefone estiver offline",
-        mail_body: "A nota fechada espera até o outro telefone buscá-la, ou por sete dias. A caixa não lê a nota. Depois da busca, ou depois da semana, a cópia some.",
-        mail_caption: "O outro telefone tem uma semana para ficar online.",
-        phone_title: "Envie o que um chat serve para enviar",
-        phone_body: "Notas, fotos, vídeos, mensagens de voz, círculos e arquivos. O estoque restante fica visível no chat, então uma foto grande não surpreende.",
-        kind_notes: "Notas",
-        kind_photos: "Fotos",
-        kind_videos: "Vídeos",
-        kind_voice: "Mensagens de voz",
-        kind_circles: "Círculos",
-        kind_files: "Arquivos",
-        spent_sheet: "O estoque depois de algumas notas",
-        spent_note: "As células gastas ficam vazias. Encontrem-se de novo para acrescentar mais.",
-        who_title: "Para um chat entre duas pessoas",
-        who_body: "O luar serve a uma conversa que começa pessoalmente e fica nos dois telefones.",
-        who_1: "Duas pessoas que podem se encontrar por perto.",
-        who_2: "Quem não quer conta nem número de telefone.",
-        who_3: "Um chat cujo texto deve ficar nos telefones.",
-        faq_title: "Perguntas antes de instalar",
-        faq_q1: "Preciso de conta ou número de telefone?",
-        faq_a1: "Não. O chat começa quando dois telefones se encontram por Bluetooth.",
-        faq_q2: "E se o outro telefone estiver offline?",
-        faq_a2: "A nota fechada espera até sete dias. Se o outro telefone não aparecer, a cópia é apagada.",
-        faq_q3: "A caixa consegue ler a nota?",
-        faq_a3: "Não. Ela guarda uma cópia fechada e não consegue abri-la. O texto fica nos dois telefones.",
-        faq_q4: "O que acontece quando o bloco acaba?",
-        faq_a4: "Encontrem-se de novo e acrescentem luarzinho. Os bytes já gastos não voltam.",
-        faq_q5: "Em quais telefones o luar instala?",
-        faq_a5: "Android 7 ou mais novo. O botão baixa o apk mais recente.",
-        close_kicker: "Quando quiser",
-        close_title: "Encontrem-se uma vez e escrevam.",
-        source: "Código no GitHub",
-        foot: "O luar deixa a nota nos dois telefones.",
         language: "Idioma",
+        rules: [
+            ["A chave precisa ser aleatória", "Os telefones de hoje resolvem isso bem. A chave nasce no seu aparelho, pelo gerador de números aleatórios, e o servidor não participa."],
+            ["E pelo menos tão longa quanto a mensagem", "Por isso ela ocupa espaço. Vocês dois escolhem quanto cada chat recebe quando se encontram, e antes de enviar o aplicativo mostra quanto o texto, a foto ou o áudio vai gastar."],
+            ["Ela só pode ser usada uma vez", "Assim que uma parte da chave é gasta, o aplicativo a apaga nos dois telefones, então não dá para usá-la de novo."],
+            ["E precisa ser entregue em particular", "Esta é a condição mais difícil, e o motivo de pedirmos que vocês se encontrem. Sim, o Bluetooth pode ser interceptado por alguém muito perto, mas nossa paranoia ainda não chegou tão longe. Quando o estoque acabar, será preciso se encontrar de novo. Não é muito cômodo, mas é uma boa desculpa :^)"],
+        ],
+        faq: [
+            ["Como faço para me cadastrar?", "Não há um cadastro separado. A conta fica ligada ao seu telefone."],
+            ["Existe versão para iPhone ou computador?", "Não. O luar funciona só no Android 7 ou mais novo."],
+            ["Onde a conversa fica guardada?", "Nos seus telefones. O servidor só recebe a mensagem cifrada e a guarda até o outro telefone buscá-la."],
+            ["Isso é P2P?", "Não. Os telefones falam direto quando vocês se encontram, e depois as mensagens passam pelo servidor."],
+            ["E se o outro telefone ficar muito tempo offline?", "O servidor guarda a mensagem por sete dias e depois a apaga. Se nesse prazo o outro telefone não entrar na rede, a mensagem não chega."],
+            ["O servidor consegue ler as mensagens?", "Não, ele não tem a chave. Para o servidor elas são bytes aleatórios, como seriam para qualquer um que tentasse interceptá-las."],
+        ],
+        game: { n: ["Mo", "Pip"], to: ["Mo → Pip", "Pip → Mo"], meet: "Encontrar-se", part: "Separar-se" },
     },
     zh: {
-        kicker: "给两部手机用的信使",
-        headline: "只有另一部手机读得懂的消息",
-        lede: "在附近见面，用蓝牙交出一次一密，然后开始写。笔记、照片和语音只留在这两部手机之间。",
+        headline: "luar — 匿名信使",
+        why_title: "我为什么还需要一个信使？",
+        why_body: "大多数信使用短密钥保护聊天，并指望猜中一把钥匙要花上难以置信的长时间。luar 不一样，它用一次一密：每条消息花掉一把同样长度的随机钥匙，而且这把钥匙再也不会重复使用。",
+        byte_1: "用一个字节来看。假设你要发送 00110010，你和朋友事先都拿着同一个随机字节 11000101。手机逐位比较，不同就写 1，相同就写 0（这叫做 XOR）。结果是 11110111，网上走的就是它。",
+        byte_2: "朋友用自己那份钥匙做同样的事，就拿回 00110010。路上截到这条消息的人什么也读不出来，因为没有钥匙，它也可以代表任何一个别的字节。用过的钥匙，两部手机都会擦掉。",
+        simple_title: "如果这么简单，为什么不是人人都这样做？",
+        simple_body: "主要是因为用起来不太方便。如果钥匙真正随机，只有你们两人知道，并且只用一次，再强的计算机也解不开这段聊天。但这些条件都得老实做到，下面是我们怎么处理它们。",
+        play_title: "看看它怎么工作",
+        close_title: "现在只差一个可以说话的人",
+        close_body: "把 luar 装到你的手机和对方的手机上，下次见面时把两部手机连起来。",
         download: "下载 Android 版",
+        repo: "代码仓库",
         latest: "最新版本",
         looking: "正在查找最新版本",
-        meta_account: "不用账号",
-        meta_meet: "附近见面",
-        meta_android: "Android 7 或更新",
-        fresh_sheet: "一本满的密码本，等着第一条笔记",
-        fresh_note: "聊天从一笔尚未使用的字节开始。每次发送都会花掉其中一部分。",
-        meet_title: "和身边的人开始聊天",
-        asks: "发起",
-        accepts: "接受",
-        meet_body: "luar 不要电话号码，也不要账号。一部手机在附近找到另一部并发出请求。另一部接受，双方选定同样的存量，密码本经蓝牙只走一次。只有两部手机拿到同一串字节之后，聊天才会打开。",
-        meet_step_1: "打开附近列表，选中另一部手机。",
-        meet_step_2: "接受请求，并选定同样的存量。",
-        meet_step_3: "等两部手机都拿到密码本，然后开始写。",
-        meet_caption: "密码本只在你们见面时交出一次。",
-        lock_title: "被复制的笔记仍然打不开",
-        lock_body: "每条笔记都会和密码本里尚未使用的字节混在一起。离开手机的内容看起来像噪声。只有另一部手机拿着同一本密码本，所以只有它能把噪声变回笔记。",
-        lock_spent: "这些字节只用一次。发送前应用会显示花费，存量只会减少。",
-        lab: "看一条笔记怎样变成噪声",
-        try_note: "写一条短笔记",
-        mix: "封好的那一行，就是笔记和密码本混在一起。",
-        note: "笔记",
-        pad: "密码本",
-        sealed: "封好",
-        mail_title: "对方不在线也可以先写",
-        mail_body: "封好的笔记会等到另一部手机取走，或者保存七天。信箱读不到这条笔记。取走之后，或者一周之后，副本就没有了。",
-        mail_caption: "另一部手机有一周时间上线。",
-        phone_title: "聊天里要发的，这里都能发",
-        phone_body: "笔记、照片、视频、语音、圆形短片和文件。剩余存量一直显示在聊天里，大照片不会突然花掉一大截。",
-        kind_notes: "笔记",
-        kind_photos: "照片",
-        kind_videos: "视频",
-        kind_voice: "语音",
-        kind_circles: "圆形短片",
-        kind_files: "文件",
-        spent_sheet: "写过几条之后的存量",
-        spent_note: "用过的格子保持空白。想再加存量时，再见面一次。",
-        who_title: "给两个人之间的聊天",
-        who_body: "luar 适合从见面开始、并且留在两部手机上的对话。",
-        who_1: "能在附近见面的两个人。",
-        who_2: "不想要账号和电话号码的人。",
-        who_3: "希望文字留在手机上的聊天。",
-        faq_title: "安装前会问的事",
-        faq_q1: "需要账号或电话号码吗？",
-        faq_a1: "不需要。两部手机通过蓝牙见面后，聊天就开始。",
-        faq_q2: "如果另一部手机不在线呢？",
-        faq_a2: "封好的笔记最多等七天。如果另一部手机一直不上线，副本会被删掉。",
-        faq_q3: "信箱能读到笔记吗？",
-        faq_a3: "不能。它只保存封好的副本，打不开。文字留在两部手机上。",
-        faq_q4: "密码本用完了怎么办？",
-        faq_a4: "再见面一次，加上 luarzinho。已经花掉的字节不会回来。",
-        faq_q5: "哪些手机能安装 luar？",
-        faq_a5: "Android 7 或更新。按钮会下载最新的 apk。",
-        close_kicker: "准备好了就开始",
-        close_title: "见一次面，然后开始写。",
-        source: "GitHub 上的源码",
-        foot: "luar 把笔记留在两部手机上。",
         language: "语言",
+        rules: [
+            ["钥匙必须是随机的", "现在的手机早就做得到。钥匙由你设备上的随机数发生器直接生成，服务器不参与。"],
+            ["而且不能短于消息本身", "所以它占存储。每个聊天分多少，你们见面时一起决定；发送前，应用会显示这段文字、照片或语音要用掉多少。"],
+            ["而且只能用一次", "钥匙的一部分一旦花掉，应用就在两部手机上把它擦掉，没法再拿来用。"],
+            ["而且要在没人偷看的情况下交出去", "这是最难的一条，所以我们请你们当面见面。没错，站得很近时蓝牙也可能被截到，但我们的多疑还没走到那一步。存量用完后，还得再见一次。这不太方便，不过也多了一个见面的理由 :^)"],
+        ],
+        faq: [
+            ["怎么注册？", "没有单独的注册。账号绑在你的手机上。"],
+            ["有 iPhone 或电脑版吗？", "没有。luar 只在 Android 7 及更新的系统上运行。"],
+            ["聊天存在哪里？", "在你们的手机上。服务器只收下加密消息，并保存到对方取走为止。"],
+            ["这是 P2P 吗？", "不是。见面时两部手机直接交谈，之后的消息经过服务器。"],
+            ["如果对方很久不上线呢？", "服务器把消息保存七天，然后删除。如果这段时间对方一直没上网，消息就到不了。"],
+            ["服务器能读到消息吗？", "不能，它没有钥匙。对服务器来说，这和任何截获它们的人看到的一样，只是一串随机字节。"],
+        ],
+        game: { n: ["莫", "皮普"], to: ["莫 → 皮普", "皮普 → 莫"], meet: "见面", part: "分开" },
     },
     ja: {
-        kicker: "ふたつの電話のためのメッセンジャー",
-        headline: "相手の電話だけが読めるメッセージ",
-        lede: "近くで会い、bluetooth で使い捨てパッドを渡し、書き始めます。メモも写真も声も、そのふたつの電話のあいだに残ります。",
+        headline: "luar — 匿名のメッセンジャー",
+        why_title: "なぜもうひとつメッセンジャーが必要なのか？",
+        why_body: "多くのメッセンジャーは短い鍵で会話を守り、その鍵を当てるには途方もない時間がかかる、という前提に立っています。luar は違い、使い捨てパッドを使います。メッセージごとに同じ長さの乱数の鍵を使い、その鍵は二度と繰り返しません。",
+        byte_1: "1バイトで見てみます。00110010 を送るとします。あなたと相手は、同じ乱数のバイト 11000101 をあらかじめ持っています。電話はビットごとに比べ、違うところに 1、同じところに 0 を書きます（これを XOR と呼びます）。結果は 11110111 で、インターネットを通るのはこれです。",
+        byte_2: "相手も自分の鍵で同じことをして、00110010 を取り戻します。途中でメッセージを横取りした人には、何も分かりません。鍵がなければ、それは別のどのバイトにもなり得るからです。使った鍵は、両方の電話が消します。",
+        simple_title: "そんなに簡単なら、なぜみんながそうしないのか？",
+        simple_body: "主に、使うのがあまり便利ではないからです。鍵が本当に乱数で、二人だけが知り、一度しか使わないなら、いちばん強い計算機でも会話は解けません。ただし、その条件をどれも正直に守る必要があり、私たちはこう扱っています。",
+        play_title: "どう動くかを見る",
+        close_title: "あとは話す相手を見つけるだけ",
+        close_body: "luar を自分の電話と相手の電話に入れ、次に会ったときに二つの電話をつないでください。",
         download: "Android 版をダウンロード",
+        repo: "リポジトリ",
         latest: "最新リリース",
         looking: "最新リリースを探しています",
-        meta_account: "アカウント不要",
-        meta_meet: "近くで会う",
-        meta_android: "Android 7 以降",
-        fresh_sheet: "最初のメモを待つ、いっぱいのパッド",
-        fresh_note: "チャットは未使用のバイトから始まります。送るたびにその一部を使います。",
-        meet_title: "そばにいる人とチャットを始める",
-        asks: "頼む",
-        accepts: "受ける",
-        meet_body: "luar は電話番号もアカウントも求めません。一方の電話が近くでもう一方を見つけ、頼みます。もう一方が受け、二人は同じ量を選び、パッドは bluetooth で一度だけ渡ります。両方の電話が同じバイトを持ってから、チャットが開きます。",
-        meet_step_1: "近くの一覧を開き、もう一方の電話を選びます。",
-        meet_step_2: "頼みを受け、同じ量を選びます。",
-        meet_step_3: "両方の電話にパッドが届いてから書きます。",
-        meet_caption: "パッドは一緒にいるあいだに一度だけ渡します。",
-        lock_title: "コピーされたメモは閉じたまま",
-        lock_body: "メモはパッドの未使用バイトと混ざります。電話から出るものは雑音に見えます。同じパッドを持つのは相手の電話だけなので、雑音をメモに戻せるのもその電話だけです。",
-        lock_spent: "そのバイトは一度だけ使います。送る前にアプリが費用を示し、残りは減る一方です。",
-        lab: "メモが雑音になる様子",
-        try_note: "短いメモを書いてください",
-        mix: "封をした行は、メモとパッドを混ぜたものです。",
-        note: "メモ",
-        pad: "パッド",
-        sealed: "封をした結果",
-        mail_title: "相手の電話がオフラインでも書けます",
-        mail_body: "封をしたメモは、相手の電話が受け取るまで、または七日のあいだ待ちます。郵便受けはメモを読めません。受け取ったあと、または一週間のあと、写しは消えます。",
-        mail_caption: "相手の電話には、オンラインになるまで一週間あります。",
-        phone_title: "チャットで送りたいものを送る",
-        phone_body: "メモ、写真、動画、音声、丸い動画、ファイル。残りの量はチャットに出たままなので、大きな写真でも驚きません。",
-        kind_notes: "メモ",
-        kind_photos: "写真",
-        kind_videos: "動画",
-        kind_voice: "音声",
-        kind_circles: "丸い動画",
-        kind_files: "ファイル",
-        spent_sheet: "いくつか書いたあとの残り",
-        spent_note: "使ったマスは空のままです。足したいときは、もう一度会ってください。",
-        who_title: "ふたりのチャットのために",
-        who_body: "luar は、会って始まり、ふたつの電話に残る会話に向いています。",
-        who_1: "近くで会えるふたり。",
-        who_2: "アカウントも電話番号もいらない人。",
-        who_3: "文章を電話の中に残したいチャット。",
-        faq_title: "入れる前の質問",
-        faq_q1: "アカウントや電話番号は必要ですか？",
-        faq_a1: "いいえ。ふたつの電話が bluetooth で会うと、チャットが始まります。",
-        faq_q2: "相手の電話がオフラインなら？",
-        faq_a2: "封をしたメモは最大七日待ちます。相手がそれ以上現れなければ、写しは消えます。",
-        faq_q3: "郵便受けはメモを読めますか？",
-        faq_a3: "いいえ。封をした写しを置くだけで、開くことはできません。文章はふたつの電話に残ります。",
-        faq_q4: "パッドがなくなったら？",
-        faq_a4: "もう一度会って luarzinho を足します。使ったバイトは戻りません。",
-        faq_q5: "どの電話に入れられますか？",
-        faq_a5: "Android 7 以降です。ボタンは最新の apk をダウンロードします。",
-        close_kicker: "準備ができたら",
-        close_title: "一度会って、書き始める。",
-        source: "GitHub のソース",
-        foot: "luar はメモをふたつの電話に残します。",
         language: "言語",
+        rules: [
+            ["鍵は乱数でなければならない", "今の電話では、これはもう問題になりません。鍵は端末の乱数発生器がその場で作り、サーバーは関わりません。"],
+            ["そしてメッセージより短くてはならない", "だから保存場所を使います。各チャットにどれだけ渡すかは、会ったときに二人で決めます。送る前に、アプリは文章や写真や音声がどれだけ使うかを示します。"],
+            ["一度しか使えない", "鍵の一部を使った時点で、アプリは両方の電話でそれを消します。もう一度使うことはできません。"],
+            ["そして誰にも見られずに渡さなければならない", "これが一番難しい条件で、会ってほしい理由です。すぐそばに立てば bluetooth も横取りできますが、私たちの疑いはまだそこまでは行っていません。残りがなくなったら、また会う必要があります。あまり便利ではありませんが、会う口実にはなります :^)"],
+        ],
+        faq: [
+            ["どう登録しますか？", "別の登録はありません。アカウントは電話に結びついています。"],
+            ["iPhone やパソコン版はありますか？", "ありません。luar は Android 7 以降だけで動きます。"],
+            ["会話はどこに保存されますか？", "あなたの電話の中です。サーバーは暗号化されたメッセージを受け取り、相手が取りに来るまで置くだけです。"],
+            ["これは P2P ですか？", "いいえ。会ったときは電話同士が直接話し、その後のメッセージはサーバーを通ります。"],
+            ["相手が長く入ってこないとどうなりますか？", "サーバーはメッセージを七日置き、そのあと消します。そのあいだ相手が一度もオンラインにならなければ、メッセージは届きません。"],
+            ["サーバーはメッセージを読めますか？", "いいえ。鍵がありません。サーバーにとっても、横取りする人にとっても、同じ乱数のバイト列です。"],
+        ],
+        game: { n: ["モ", "ピプ"], to: ["モ → ピプ", "ピプ → モ"], meet: "会う", part: "離れる" },
     },
     ko: {
-        kicker: "두 대의 전화를 위한 메신저",
-        headline: "상대 전화만 읽을 수 있는 메시지",
-        lede: "근처에서 만나 블루투스로 일회용 패드를 건넨 뒤 글을 씁니다. 쪽지와 사진과 목소리는 그 두 전화 사이에 남습니다.",
+        headline: "luar — 익명 메신저",
+        why_title: "왜 메신저가 하나 더 필요할까요?",
+        why_body: "대부분의 메신저는 짧은 열쇠로 대화를 지키고, 그 열쇠를 맞히려면 믿을 수 없을 만큼 오래 걸린다는 계산에 기댑니다. luar는 다르게 움직이며 일회용 패드를 씁니다. 메시지마다 같은 길이의 무작위 열쇠를 쓰고, 그 열쇠는 다시는 반복되지 않습니다.",
+        byte_1: "한 바이트로 보겠습니다. 00110010을 보낸다고 합시다. 당신과 친구는 같은 무작위 바이트 11000101을 미리 가지고 있습니다. 전화는 비트를 하나씩 비교해, 다르면 1, 같으면 0을 적습니다(이것을 XOR라고 합니다). 결과는 11110111이고, 인터넷으로 가는 것은 바로 이것입니다.",
+        byte_2: "친구도 자기 열쇠로 같은 일을 해서 00110010을 되찾습니다. 도중에 메시지를 가로챈 사람은 아무것도 알 수 없습니다. 열쇠가 없으면 그것은 다른 어떤 바이트일 수도 있기 때문입니다. 쓴 열쇠는 두 전화가 모두 지웁니다.",
+        simple_title: "그렇게 간단하면, 왜 모두가 그렇게 하지 않을까요?",
+        simple_body: "주로 쓰기가 그리 편하지 않기 때문입니다. 열쇠가 정말 무작위이고, 두 사람만 알고, 한 번만 쓰인다면, 가장 강력한 컴퓨터도 그 대화를 풀 수 없습니다. 다만 그 조건을 모두 정직하게 지켜야 하고, 우리는 이렇게 다룹니다.",
+        play_title: "어떻게 움직이는지 보기",
+        close_title: "이제 이야기할 사람만 있으면 됩니다",
+        close_body: "luar를 당신 전화와 상대 전화에 설치하고, 다음에 만날 때 두 전화를 연결하세요.",
         download: "Android용 내려받기",
+        repo: "저장소",
         latest: "최신 릴리스",
         looking: "최신 릴리스를 찾는 중",
-        meta_account: "계정 없음",
-        meta_meet: "근처에서 만나기",
-        meta_android: "Android 7 이상",
-        fresh_sheet: "첫 쪽지를 기다리는 가득한 패드",
-        fresh_note: "대화는 아직 쓰지 않은 바이트로 시작합니다. 보낼 때마다 그중 일부를 씁니다.",
-        meet_title: "곁에 있는 사람과 대화를 시작하세요",
-        asks: "요청",
-        accepts: "수락",
-        meet_body: "luar는 전화번호도 계정도 묻지 않습니다. 한 전화가 근처에서 다른 전화를 찾아 요청합니다. 다른 전화가 받고, 둘은 같은 양을 고르며, 패드는 블루투스로 한 번만 건너갑니다. 두 전화가 같은 바이트를 가진 뒤에야 대화가 열립니다.",
-        meet_step_1: "근처 목록을 열고 다른 전화를 고릅니다.",
-        meet_step_2: "요청을 받고 같은 양을 고릅니다.",
-        meet_step_3: "두 전화에 패드가 도착한 뒤 글을 씁니다.",
-        meet_caption: "패드는 함께 있을 때 한 번만 건넵니다.",
-        lock_title: "복사된 쪽지는 닫힌 채로 남습니다",
-        lock_body: "쪽지마다 패드의 아직 쓰지 않은 바이트와 섞입니다. 전화를 떠나는 내용은 잡음처럼 보입니다. 같은 패드는 상대 전화만 가지고 있어서, 잡음을 쪽지로 되돌릴 수 있는 것도 그 전화뿐입니다.",
-        lock_spent: "그 바이트는 한 번만 씁니다. 보내기 전에 앱이 비용을 보여 주고, 남은 양은 줄기만 합니다.",
-        lab: "쪽지가 잡음이 되는 모습",
-        try_note: "짧은 쪽지를 적어 보세요",
-        mix: "봉인된 줄은 쪽지와 패드가 섞인 결과입니다.",
-        note: "쪽지",
-        pad: "패드",
-        sealed: "봉인",
-        mail_title: "상대 전화가 오프라인이어도 먼저 쓰세요",
-        mail_body: "봉인된 쪽지는 다른 전화가 가져갈 때까지, 또는 이레 동안 기다립니다. 우편함은 쪽지를 읽지 못합니다. 가져간 뒤, 또는 일주일이 지나면 사본은 사라집니다.",
-        mail_caption: "다른 전화는 온라인에 들어올 일주일이 있습니다.",
-        phone_title: "대화에서 보내는 것들을 보내세요",
-        phone_body: "쪽지, 사진, 영상, 음성, 원형 영상, 파일. 남은 양이 대화에 계속 보여서, 큰 사진도 갑자기 많이 닳지 않습니다.",
-        kind_notes: "쪽지",
-        kind_photos: "사진",
-        kind_videos: "영상",
-        kind_voice: "음성",
-        kind_circles: "원형 영상",
-        kind_files: "파일",
-        spent_sheet: "몇 통을 쓴 뒤의 남은 양",
-        spent_note: "쓴 칸은 빈 채로 남습니다. 더하고 싶을 때 다시 만나세요.",
-        who_title: "두 사람 사이의 대화를 위해",
-        who_body: "luar는 만나서 시작되고 두 전화에 남는 대화에 맞습니다.",
-        who_1: "근처에서 만날 수 있는 두 사람.",
-        who_2: "계정과 전화번호가 필요 없는 사람.",
-        who_3: "글이 전화 안에 남기를 바라는 대화.",
-        faq_title: "설치하기 전에 묻는 것",
-        faq_q1: "계정이나 전화번호가 필요한가요?",
-        faq_a1: "아니요. 두 전화가 블루투스로 만나면 대화가 시작됩니다.",
-        faq_q2: "다른 전화가 오프라인이면요?",
-        faq_a2: "봉인된 쪽지는 최대 이레를 기다립니다. 다른 전화가 그보다 오래 나타나지 않으면 사본은 지워집니다.",
-        faq_q3: "우편함이 쪽지를 읽을 수 있나요?",
-        faq_a3: "아니요. 봉인된 사본만 보관하고 열 수는 없습니다. 글은 두 전화에 남습니다.",
-        faq_q4: "패드가 떨어지면요?",
-        faq_a4: "다시 만나 luarzinho를 더합니다. 이미 쓴 바이트는 돌아오지 않습니다.",
-        faq_q5: "어떤 전화에 설치할 수 있나요?",
-        faq_a5: "Android 7 이상입니다. 버튼은 최신 apk를 내려받습니다.",
-        close_kicker: "준비되면",
-        close_title: "한 번 만나고, 글을 쓰세요.",
-        source: "GitHub의 소스",
-        foot: "luar는 쪽지를 두 전화에 남깁니다.",
         language: "언어",
+        rules: [
+            ["열쇠는 무작위여야 합니다", "요즘 전화는 이것을 잘 해냅니다. 열쇠는 기기의 난수 발생기가 바로 만들고, 서버는 여기에 끼지 않습니다."],
+            ["그리고 메시지보다 짧으면 안 됩니다", "그래서 저장 공간을 씁니다. 대화마다 얼마나 줄지는 만날 때 둘이 정하고, 보내기 전에 앱이 글, 사진, 음성이 얼마나 쓸지 보여 줍니다."],
+            ["한 번만 쓸 수 있습니다", "열쇠의 일부를 쓰는 즉시 앱이 두 전화에서 그것을 지우므로, 다시 쓸 수 없습니다."],
+            ["그리고 아무도 엿보지 못하게 건네야 합니다", "이것이 가장 어려운 조건이고, 만나 달라고 하는 이유입니다. 아주 가까이 서 있으면 블루투스도 가로챌 수 있지만, 우리의 의심은 아직 거기까지 가지 않았습니다. 남은 양이 떨어지면 다시 만나야 합니다. 그리 편하지는 않지만, 만날 구실은 됩니다 :^)"],
+        ],
+        faq: [
+            ["어떻게 가입하나요?", "따로 가입하지 않습니다. 계정은 전화에 묶여 있습니다."],
+            ["아이폰이나 컴퓨터 버전이 있나요?", "없습니다. luar는 Android 7 이상에서만 동작합니다."],
+            ["대화는 어디에 저장되나요?", "여러분의 전화에 있습니다. 서버는 암호화된 메시지만 받아, 상대가 가져갈 때까지 들고 있습니다."],
+            ["이게 P2P인가요?", "아닙니다. 만날 때는 전화끼리 직접 이야기하고, 그다음 메시지는 서버를 지납니다."],
+            ["상대가 오래 들어오지 않으면요?", "서버는 메시지를 이레 동안 두고 지웁니다. 그사이 상대가 한 번도 온라인에 오지 않으면 메시지는 닿지 않습니다."],
+            ["서버가 메시지를 읽을 수 있나요?", "없습니다. 열쇠가 없습니다. 서버에게도, 가로채는 사람에게도, 같은 무작위 바이트입니다."],
+        ],
+        game: { n: ["모", "핍"], to: ["모 → 핍", "핍 → 모"], meet: "만나기", part: "헤어지기" },
     },
 };
+
+const $ = (selector) => document.querySelector(selector);
+const rnd = (n) => (Math.random() * n) | 0;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let lang = currentLang();
+let release = null;
+let g;
 
 function currentLang() {
     const saved = localStorage.getItem("luar-lang");
     return LANGS.includes(saved) ? saved : "en";
 }
 
-function applyLang(lang) {
-    const copy = COPY[lang] || COPY.en;
+function noise() {
+    $("#noise").textContent = Array.from({ length: 17 }, () => Array.from({ length: 130 }, () => "01#%&?x+=/<>"[rnd(12)]).join("")).join("\n");
+}
+
+function fillList(node, rows, tagName) {
+    node.replaceChildren();
+    rows.forEach((row) => {
+        if (tagName === "li") {
+            const item = document.createElement("li");
+            const title = document.createElement("b");
+            const body = document.createElement("span");
+            title.textContent = row[0];
+            body.textContent = row[1];
+            item.append(title, body);
+            node.appendChild(item);
+            return;
+        }
+        const term = document.createElement("dt");
+        const detail = document.createElement("dd");
+        term.textContent = row[0];
+        detail.textContent = row[1];
+        node.append(term, detail);
+    });
+}
+
+function applyLang(next) {
+    lang = LANGS.includes(next) ? next : "en";
+    const copy = COPY[lang];
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-i18n]").forEach((node) => {
         const key = node.getAttribute("data-i18n");
         if (copy[key]) node.textContent = copy[key];
     });
-    const nav = document.getElementById("langs");
-    nav.setAttribute("aria-label", copy.language);
-    nav.querySelectorAll("button").forEach((button) => {
+    fillList($("#rules"), copy.rules, "li");
+    fillList($("#faq"), copy.faq, "dl");
+    $("#lb").textContent = `${LABELS[lang]} ▴`;
+    $("#lang").setAttribute("aria-label", copy.language);
+    $("#lm").querySelectorAll("button").forEach((button) => {
         button.setAttribute("aria-pressed", button.dataset.lang === lang ? "true" : "false");
     });
-    fillKinds(copy);
     localStorage.setItem("luar-lang", lang);
-    paintXor();
-    loadRelease();
+    showRelease(release || { href: FALLBACK, version: "", label: "looking" });
+}
+
+function menu(open) {
+    $("#lm").hidden = !open;
+    $("#lb").setAttribute("aria-expanded", open ? "true" : "false");
 }
 
 function buildLangs() {
-    const nav = document.getElementById("langs");
-    LANGS.forEach((lang) => {
+    const box = $("#lm");
+    LANGS.forEach((code) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.dataset.lang = lang;
-        button.textContent = LABELS[lang];
-        button.addEventListener("click", () => applyLang(lang));
-        nav.appendChild(button);
+        button.dataset.lang = code;
+        button.textContent = NAMES[code];
+        button.addEventListener("click", () => applyLang(code));
+        box.appendChild(button);
     });
 }
-
-function hexByte(value) {
-    return value.toString(16).padStart(2, "0");
-}
-
-function glyph(value) {
-    return value >= 32 && value < 127 ? String.fromCharCode(value) : "·";
-}
-
-function paintBytes(node, bytes, showGlyph) {
-    node.replaceChildren();
-    Array.from(bytes).forEach((value) => {
-        const cell = document.createElement("span");
-        cell.className = "byte";
-        if (showGlyph) {
-            const mark = document.createElement("span");
-            mark.className = "glyph";
-            mark.textContent = glyph(value);
-            cell.appendChild(mark);
-        }
-        const code = document.createElement("span");
-        code.className = "hex";
-        code.textContent = hexByte(value);
-        cell.appendChild(code);
-        node.appendChild(cell);
-    });
-}
-
-let demoPad = null;
-
-function paintXor() {
-    const input = document.getElementById("xor-input");
-    const noteNode = document.getElementById("xor-note");
-    const padNode = document.getElementById("xor-pad");
-    const sealedNode = document.getElementById("xor-sealed");
-    if (!input || !noteNode || !padNode || !sealedNode) return;
-    const note = new TextEncoder().encode(input.value || " ");
-    if (!demoPad || demoPad.length < note.length) {
-        demoPad = new Uint8Array(Math.max(48, note.length));
-        crypto.getRandomValues(demoPad);
-    }
-    const pad = demoPad.slice(0, note.length);
-    const sealed = note.map((value, index) => value ^ pad[index]);
-    paintBytes(noteNode, note, true);
-    paintBytes(padNode, pad, false);
-    paintBytes(sealedNode, sealed, false);
-}
-
-function fillSheet(id, spentEvery) {
-    const sheet = document.getElementById(id);
-    if (!sheet) return;
-    sheet.replaceChildren();
-    for (let i = 0; i < 64; i += 1) {
-        const cell = document.createElement("span");
-        if (spentEvery && i % spentEvery === 0) cell.className = "spent";
-        sheet.appendChild(cell);
-    }
-}
-
-function fillMeetPad() {
-    const pad = document.getElementById("meet-pad");
-    if (!pad) return;
-    pad.replaceChildren();
-    for (let i = 0; i < 12; i += 1) {
-        pad.appendChild(document.createElement("span"));
-    }
-}
-
-function fillWeek() {
-    const week = document.getElementById("week");
-    if (!week) return;
-    week.replaceChildren();
-    for (let i = 1; i <= 7; i += 1) {
-        const day = document.createElement("span");
-        if (i === 4) day.className = "held";
-        day.textContent = String(i);
-        week.appendChild(day);
-    }
-}
-
-function fillKinds(copy) {
-    const list = document.getElementById("kinds");
-    if (!list) return;
-    list.replaceChildren();
-    KIND_KEYS.forEach((key) => {
-        const item = document.createElement("li");
-        item.textContent = copy[key];
-        list.appendChild(item);
-    });
-}
-
-function buildPad() {
-    const rail = document.getElementById("pad-rail");
-    for (let i = 0; i < 18; i += 1) {
-        const cell = document.createElement("span");
-        cell.className = "pad-cell";
-        rail.appendChild(cell);
-    }
-}
-
-function spendPad() {
-    const cells = Array.from(document.querySelectorAll(".pad-cell"));
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = max <= 0 ? 0 : window.scrollY / max;
-    const spent = Math.round(progress * cells.length);
-    cells.forEach((cell, index) => cell.classList.toggle("spent", index < spent));
-}
-
-let release = null;
 
 function showRelease(state) {
-    const metas = [document.getElementById("download-meta"), document.getElementById("download-meta-end")];
-    const links = [document.getElementById("download"), document.getElementById("download-end")];
-    const lang = currentLang();
-    links.forEach((node) => {
-        if (node) node.href = state.href;
+    const copy = COPY[lang];
+    document.querySelectorAll("a.download").forEach((node) => {
+        node.href = state.href;
     });
-    metas.forEach((node) => {
-        if (node) node.textContent = state.version || COPY[lang][state.label];
+    document.querySelectorAll(".release-meta").forEach((node) => {
+        node.textContent = state.version ? `${copy.latest} ${state.version}` : copy[state.label];
     });
 }
 
@@ -570,15 +307,322 @@ async function loadRelease() {
     }
 }
 
+function D(x, y, r, fill = "#defbac") {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+}
+
+function Ln(...points) {
+    g.beginPath();
+    for (let i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
+    g.stroke();
+}
+
+function paintArt() {
+    const art = $("#art");
+    g = art.getContext("2d");
+    art.width = 960;
+    art.height = 460;
+    g.strokeStyle = "#defbac";
+    for (let i = 0; i < 220; i += 1) D(rnd(960), rnd(300), Math.random() * 1.8);
+    g.setLineDash([14, 7, 3, 7]);
+    for (let i = 0; i < 64; i += 1) {
+        const q = i / 10.2;
+        Ln(480 + Math.cos(q) * 125, 150 + Math.sin(q) * 125, 480 + Math.cos(q) * (200 + rnd(300)), 150 + Math.sin(q) * (200 + rnd(300)));
+    }
+    g.setLineDash([]);
+    D(480, 150, 105);
+    for (let i = 0; i < 500; i += 1) {
+        const q = rnd(628) / 100;
+        const r = Math.random() ** 2 * 100;
+        D(510 + Math.cos(q) * r * 0.7, 135 + Math.sin(q) * r * 0.7, 1.5, "#1e1e1e");
+    }
+    for (let n = 0; n < 3; n += 1) {
+        const path = [];
+        for (let x = 0; x <= 960; x += 40) path.push(x, 270 + n * 35 - Math.abs(Math.sin(x / 130 + n * 2)) * 80 + rnd(18));
+        g.fillStyle = "#1e1e1e";
+        g.beginPath();
+        g.moveTo(0, 460);
+        for (let i = 0; i < path.length; i += 2) g.lineTo(path[i], path[i + 1]);
+        g.lineTo(960, 460);
+        g.fill();
+        Ln(...path);
+        for (let i = 0; i < path.length; i += 2) Ln(path[i], path[i + 1] + 6, path[i] - 12, path[i + 1] + 34);
+    }
+    for (let i = 0; i < 7; i += 1) {
+        const path = [];
+        for (let x = 0; x <= 960; x += 20) path.push(x, 385 + i * 12 + Math.sin(x / 60 + i) * 7);
+        Ln(...path);
+    }
+}
+
+function bindLens() {
+    const lens = $("#lens");
+    const clear = $("#clear");
+    let touched = false;
+    const move = (event) => {
+        const box = lens.getBoundingClientRect();
+        clear.style.setProperty("--x", `${event.clientX - box.left}px`);
+        clear.style.setProperty("--y", `${event.clientY - box.top}px`);
+    };
+    lens.addEventListener("pointermove", move);
+    lens.addEventListener("pointerdown", move);
+    lens.addEventListener("pointerenter", () => {
+        touched = true;
+    });
+    if (!reduceMotion) {
+        const drift = (time) => {
+            if (!touched) {
+                clear.style.setProperty("--x", `${50 + Math.sin(time / 2000) * 30}%`);
+                clear.style.setProperty("--y", `${45 + Math.cos(time / 1500) * 20}%`);
+            }
+            requestAnimationFrame(drift);
+        };
+        requestAnimationFrame(drift);
+        setInterval(noise, 900);
+    }
+}
+
+function bindNav() {
+    const sections = [...document.querySelectorAll("section")];
+    const dots = $("#dots");
+    sections.forEach((section, index) => {
+        const link = document.createElement("a");
+        link.href = `#${section.id}`;
+        link.setAttribute("aria-label", String(index + 1));
+        dots.appendChild(link);
+    });
+    const paint = () => {
+        const max = document.body.scrollHeight - innerHeight;
+        $("#moon").style.setProperty("--p", String(0.15 + 0.85 * Math.min(1, max <= 0 ? 0 : scrollY / max)));
+        let current = 0;
+        sections.forEach((section, index) => {
+            if (section.getBoundingClientRect().top < innerHeight / 2) current = index;
+        });
+        [...dots.children].forEach((link, index) => {
+            link.className = index === current ? "on" : "";
+        });
+    };
+    addEventListener("scroll", paint, { passive: true });
+    paint();
+}
+
+function startGame() {
+    const canvas = $("#pc");
+    const ctx = canvas.getContext("2d");
+    const height = () => canvas.clientHeight || 420;
+    const width = () => canvas.clientWidth;
+    const actors = [0.18, 0.82].map((u) => ({ x: u, y: 0.62, tx: u, ty: 0.62, joy: 0 }));
+    let stock = 0;
+    let shots = [];
+    let toss = [];
+    let sparks = [];
+    let frame = 0;
+    let drag = null;
+    let code = "";
+    let used = 0;
+    const near = () => Math.hypot((actors[0].x - actors[1].x) * width(), (actors[0].y - actors[1].y) * height()) < 140;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const setText = (node, value) => {
+        if (node.textContent !== value) node.textContent = value;
+    };
+    [0, 1].forEach((index) => {
+        $(`#b${index}`).onclick = () => {
+            if (stock < 8) return;
+            stock -= 8;
+            actors[index].joy = -8;
+            shots.push({ i: index, t: 0 });
+        };
+    });
+    $("#bm").onclick = () => {
+        used = 1;
+        const together = near();
+        actors.forEach((actor, index) => {
+            actor.tx = together ? [0.18, 0.82][index] : 0.5 + (index ? 55 : -55) / width();
+            actor.ty = 0.62;
+        });
+    };
+    const point = (event) => {
+        const box = canvas.getBoundingClientRect();
+        return [(event.clientX - box.left) / box.width, (event.clientY - box.top) / height()];
+    };
+    canvas.onpointerdown = (event) => {
+        const [u, v] = point(event);
+        drag = actors.find((actor) => Math.hypot((actor.x - u) * width(), (actor.y - v) * height()) < 55) || null;
+        if (drag) {
+            used = 1;
+            canvas.setPointerCapture(event.pointerId);
+        }
+    };
+    canvas.onpointermove = (event) => {
+        if (!drag) return;
+        let [u, v] = point(event);
+        const other = actors[1 - actors.indexOf(drag)];
+        const dx = (u - other.x) * width();
+        const dy = (v - other.y) * height();
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < 90) {
+            u = other.x + (dx / dist) * 90 / width();
+            v = other.y + (dy / dist) * 90 / height();
+        }
+        drag.tx = clamp(u, 0.1, 0.9);
+        drag.ty = clamp(v, 0.4, 0.76);
+    };
+    canvas.onpointerup = canvas.onpointercancel = () => {
+        drag = null;
+    };
+    const loop = () => {
+        frame += 1;
+        const w = width();
+        const h = height();
+        const ratio = devicePixelRatio || 1;
+        const together = near();
+        const game = COPY[lang].game;
+        if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+            canvas.width = Math.round(w * ratio);
+            canvas.height = Math.round(h * ratio);
+        }
+        g = ctx;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = "#defbac";
+        ctx.lineWidth = 2;
+        ctx.textAlign = "center";
+        for (let i = 0; i < 50; i += 1) {
+            ctx.globalAlpha = 0.4 + 0.3 * Math.sin(frame / 30 + i);
+            D((i * 137) % w, (i * 71) % 230 + 8, 1.3);
+        }
+        for (let i = 0; i < 5; i += 1) {
+            const path = [];
+            for (let u = 0; u <= w + 20; u += 20) path.push(u, h * 0.84 + i * 14 + Math.sin(u / 45 + frame / 50 + i) * 5);
+            ctx.globalAlpha = 0.5 - i * 0.08;
+            Ln(...path);
+        }
+        ctx.globalAlpha = 1;
+        [[-48, 10, 24], [0, -6, 36], [46, 10, 26], [0, 14, 30]].forEach(([a, b, q]) => D(w / 2 + a, 70 + b, q));
+        ctx.fillStyle = "#1e1e1e";
+        ctx.font = "700 13px monospace";
+        ctx.fillText(code, w / 2, 82);
+        actors.forEach((actor) => {
+            actor.x += (actor.tx - actor.x) * 0.14;
+            actor.y += (actor.ty - actor.y) * 0.14;
+            actor.joy *= 0.93;
+        });
+        const at = (index) => [actors[index].x * w, actors[index].y * h + Math.sin(frame / 28 + index * 3) * 4];
+        if (together) {
+            if (frame % 3 === 0) stock += 1;
+            if (frame % 6 === 0) {
+                const index = (frame / 6) & 1;
+                toss.push({ i: index, t: 0, h: (index ? -30 : 75) + rnd(35) });
+            }
+            const mx = ((actors[0].x + actors[1].x) * w) / 2;
+            const my = ((actors[0].y + actors[1].y) * h) / 2;
+            for (let k = 0; k < 3; k += 1) {
+                const q = (frame + k * 30) % 90;
+                ctx.globalAlpha = (1 - q / 90) * 0.5;
+                ctx.beginPath();
+                ctx.arc(mx, my, 50 + q, 0, 7);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+        toss = toss.filter((item) => {
+            item.t += 0.03;
+            const [a, b] = at(item.i);
+            const [u, v] = at(1 - item.i);
+            D(a + (u - a) * item.t, b + (v - b) * item.t - Math.sin(item.t * 3.14) * item.h, 5);
+            return item.t < 1;
+        });
+        shots = shots.filter((item) => {
+            const [a, b] = at(item.i);
+            const [u, v] = at(1 - item.i);
+            const cy = 150 - (b + v) / 2;
+            const old = item.t;
+            item.t += 0.012;
+            if (old < 0.5 && item.t >= 0.5) code = [0, 1, 2].map(() => rnd(256).toString(16).padStart(2, "0")).join(" ");
+            for (let k = 0; k < 5; k += 1) {
+                const q = Math.max(0, item.t - k * 0.022);
+                const m = 1 - q;
+                D(m * m * a + 2 * q * m * (w / 2) + q * q * u, m * m * b + 2 * q * m * cy + q * q * v, 9 - k * 1.6);
+            }
+            if (item.t < 1) return true;
+            actors[1 - item.i].joy = 14;
+            for (let k = 0; k < 10; k += 1) sparks.push({ x: u, y: v, q: k * 0.628, t: 0 });
+            return false;
+        });
+        sparks = sparks.filter((item) => {
+            item.t += 1;
+            D(item.x + Math.cos(item.q) * (28 + item.t * 2), item.y + Math.sin(item.q) * (28 + item.t * 2), 3 * (1 - item.t / 24));
+            return item.t < 23;
+        });
+        actors.forEach((actor, index) => {
+            const [a, b] = at(index);
+            const q = 28 + actor.joy * 0.5;
+            const incoming = shots.find((item) => item.i !== index);
+            const value = stock + 8 * shots.filter((item) => item.i !== index).length;
+            const dots = Math.min(16, (value / 8) | 0);
+            for (let k = 0; k < dots; k += 1) {
+                const angle = frame / 90 + (k * 6.283) / dots;
+                D(a + Math.cos(angle) * 46, b + Math.sin(angle) * 46, 3);
+            }
+            if (!used) {
+                ctx.beginPath();
+                ctx.arc(a, b, 58 + Math.sin(frame / 12) * 4, 0, 7);
+                ctx.setLineDash([4, 8]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            if (index) {
+                D(a - 18, b - 22, 10);
+                D(a + 18, b - 22, 10);
+            } else {
+                Ln(a, b - q, a, b - q - 12);
+                D(a, b - q - 14, 5);
+            }
+            D(a, b, q);
+            const lx = index ? -3 : 3;
+            const ly = incoming ? -3 : 0;
+            D(a - 9 + lx, b - 4 + ly, 4, "#1e1e1e");
+            D(a + 9 + lx, b - 4 + ly, 4, "#1e1e1e");
+            ctx.fillStyle = "#1e1e1e";
+            ctx.beginPath();
+            if (actor.joy > 2) ctx.arc(a, b + 7, 8, 0, 3.14);
+            else ctx.ellipse(a, b + 10, 5, 2, 0, 0, 7);
+            ctx.fill();
+            ctx.font = "600 15px Onest";
+            ctx.fillStyle = "#defbac";
+            ctx.fillText(`${game.n[index]}  ❍ ${value}`, a, b + 68);
+        });
+        [0, 1].forEach((index) => {
+            const button = $(`#b${index}`);
+            setText(button, `${game.to[index]}  −8 ❍`);
+            button.disabled = stock < 8;
+        });
+        setText($("#bm"), together ? game.part : game.meet);
+        requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+}
+
 buildLangs();
-buildPad();
-fillSheet("hero-sheet", 0);
-fillSheet("spent-sheet", 2);
-fillMeetPad();
-fillWeek();
-applyLang(currentLang());
-spendPad();
-document.getElementById("xor-input").addEventListener("input", paintXor);
-document.getElementById("xor-form").addEventListener("submit", (event) => event.preventDefault());
-window.addEventListener("scroll", spendPad, { passive: true });
-window.addEventListener("resize", spendPad);
+noise();
+paintArt();
+bindLens();
+bindNav();
+applyLang(lang);
+loadRelease();
+startGame();
+
+document.addEventListener("click", (event) => {
+    const choice = event.target.closest("[data-lang]");
+    if (choice) applyLang(choice.dataset.lang);
+    menu(event.target.id === "lb" && $("#lm").hidden);
+});
+addEventListener("keydown", (event) => {
+    if (event.key === "Escape") menu(false);
+});
+document.querySelectorAll("a.repo").forEach((node) => {
+    node.href = REPO;
+});

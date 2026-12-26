@@ -4,190 +4,78 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>luar</title>
-    <meta name="description" content="Messages only the other phone can read. Meet nearby, then write in luar.">
+    <meta name="description" content="luar is an anonymous messenger. Meet in person, then write for as long as the shared key lasts.">
     <meta name="theme-color" content="#1e1e1e">
     <link rel="icon" href="https://cdn.jsdelivr.net/gh/Nergan/cdn@main/luar/favicon-round.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@300;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/luar/static/style.css">
 </head>
 <body>
-    <div class="pad-rail" id="pad-rail" aria-hidden="true"></div>
-    <div class="page-index" aria-hidden="true">
-        <span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span>
-    </div>
-
-    <header class="top">
-        <a class="brand" href="/luar/">
-            <img src="https://cdn.jsdelivr.net/gh/Nergan/cdn@main/luar/favicon-round.png" alt="" width="40" height="40">
-            <span>luar</span>
-        </a>
-        <nav class="langs" id="langs" aria-label="Language"></nav>
-    </header>
-
     <main>
-        <section class="hero ink">
-            <div class="hero-copy">
-                <p class="kicker" data-i18n="kicker">A messenger for two phones</p>
-                <h1 data-i18n="headline">Messages only the other phone can read</h1>
-                <p class="lede" data-i18n="lede">Meet nearby, share a one-time pad over Bluetooth, and write. Notes, photos, and voice stay between those two phones.</p>
-                <div class="hero-meta">
-                    <span data-i18n="meta_account">No account</span>
-                    <span data-i18n="meta_meet">Meet nearby</span>
-                    <span data-i18n="meta_android">Android 7 or newer</span>
-                </div>
-                <div class="download-slot">
-                    <a class="download" id="download" href="https://github.com/Nergan/luar/releases/latest">
-                        <span data-i18n="download">Download for Android</span>
-                        <span class="download-meta" id="download-meta" data-i18n="latest">Latest release</span>
-                    </a>
-                </div>
+        <section id="s0">
+            <h1 data-i18n="headline">luar — an anonymous messenger</h1>
+            <div class="cta">
+                <a class="btn download" href="https://github.com/Nergan/luar/releases/latest" data-i18n="download">Download for Android</a>
+                <a class="repo" href="https://github.com/Nergan/luar" data-i18n="repo">Repository</a>
             </div>
-            <div class="hero-pad">
-                <p class="sheet-caption" data-i18n="fresh_sheet">A full pad, ready for the first note</p>
-                <div class="sheet" id="hero-sheet" aria-hidden="true"></div>
-                <p class="sheet-note" data-i18n="fresh_note">The chat starts with a stock of unused bytes. Each send spends some of them.</p>
+            <p class="release-meta" data-i18n="latest">Latest release</p>
+            <div id="lens">
+                <pre id="noise" aria-hidden="true"></pre>
+                <div id="clear" aria-hidden="true"><canvas id="art"></canvas></div>
             </div>
         </section>
 
-        <section class="chapter lime" id="meet">
-            <div class="chapter-copy">
-                <p class="chapter-no">01</p>
-                <h2 data-i18n="meet_title">Start a chat with someone beside you</h2>
-                <p data-i18n="meet_body">luar does not ask for a phone number or an account. One phone finds the other nearby and asks. The other accepts, both choose the same stock, and the pad travels once over Bluetooth. The chat opens only after both phones hold the same bytes.</p>
-                <ol class="steps">
-                    <li data-i18n="meet_step_1">Open the nearby list and pick the other phone.</li>
-                    <li data-i18n="meet_step_2">Accept the request and choose the same stock.</li>
-                    <li data-i18n="meet_step_3">Wait until both phones have the pad, then write.</li>
-                </ol>
-            </div>
-            <div class="meet-stage">
-                <div class="meet-row" aria-hidden="true">
-                    <div class="handset"><span data-i18n="asks">Asks</span></div>
-                    <div class="meet-pad" id="meet-pad"></div>
-                    <div class="handset"><span data-i18n="accepts">Accepts</span></div>
-                </div>
-                <p class="stage-caption" data-i18n="meet_caption">The pad is handed over once, while you are together.</p>
-            </div>
+        <section id="s1">
+            <h2 data-i18n="why_title">Why would I need another messenger?</h2>
+            <p data-i18n="why_body">Most messengers protect chats with short keys and count on the fact that guessing one would take an incredibly long time. luar works differently and uses a one-time pad: each message spends a random key of the same length, which is never used again.</p>
+            <p data-i18n="byte_1">Here it is with a single byte. Say you are sending 00110010, and you and your friend already hold the same random byte, 11000101. The phone compares them bit by bit and writes a one where they differ and a zero where they match (this is called XOR). The result is 11110111, and that is what travels over the internet.</p>
+            <p data-i18n="byte_2">Your friend does the same with their copy of the key and gets 00110010 back. Anyone who intercepts the message learns nothing from it, because without the key it could stand for any other byte. Both phones then erase the spent key.</p>
         </section>
 
-        <section class="chapter ink" id="lock">
-            <div class="chapter-copy">
-                <p class="chapter-no">02</p>
-                <h2 data-i18n="lock_title">A copied note stays closed</h2>
-                <p data-i18n="lock_body">Each note is mixed with unused bytes from the pad. What leaves the phone looks like noise. Only the other phone has the same pad, so only that phone can turn the noise back into the note.</p>
-                <p data-i18n="lock_spent">Those bytes are spent after one use. The app shows the cost before you send, and the stock only goes down.</p>
-            </div>
-            <form class="xor" id="xor-form">
-                <p class="panel-kicker" data-i18n="lab">See a note turn into noise</p>
-                <label>
-                    <span data-i18n="try_note">Type a short note</span>
-                    <input id="xor-input" maxlength="12" value="hello" autocomplete="off" spellcheck="false">
-                </label>
-                <p class="xor-mix" data-i18n="mix">The sealed row is the note mixed with the pad.</p>
-                <div class="xor-grid">
-                    <div class="xor-tray">
-                        <p class="xor-label" data-i18n="note">Note</p>
-                        <div class="byte-row" id="xor-note"></div>
-                    </div>
-                    <div class="xor-join" aria-hidden="true">xor</div>
-                    <div class="xor-tray">
-                        <p class="xor-label" data-i18n="pad">Pad</p>
-                        <div class="byte-row" id="xor-pad"></div>
-                    </div>
-                    <div class="xor-join" aria-hidden="true">=</div>
-                    <div class="xor-tray">
-                        <p class="xor-label" data-i18n="sealed">Sealed</p>
-                        <div class="byte-row" id="xor-sealed"></div>
-                    </div>
-                </div>
-            </form>
+        <section id="s2">
+            <h2 data-i18n="simple_title">If it’s that simple, why doesn’t everyone do it?</h2>
+            <p data-i18n="simple_body">Mostly because it isn’t very convenient. If the key is truly random, known only to the two of you and used once, even the most powerful computer cannot decrypt the chat. But each of those conditions has to be met honestly, and this is how we handle them.</p>
+            <ol id="rules"></ol>
         </section>
 
-        <section class="chapter lime" id="mailbox">
-            <div class="chapter-copy">
-                <p class="chapter-no">03</p>
-                <h2 data-i18n="mail_title">Write even if the other phone is offline</h2>
-                <p data-i18n="mail_body">The sealed note waits until the other phone picks it up, or for seven days. The mailbox cannot read the note. After pickup, or after the week, the copy is gone.</p>
-            </div>
-            <div class="week-wrap">
-                <div class="week" id="week" aria-hidden="true"></div>
-                <p class="stage-caption" data-i18n="mail_caption">The other phone has a week to come online.</p>
-            </div>
-        </section>
-
-        <section class="chapter ink" id="phone">
-            <div class="chapter-copy">
-                <p class="chapter-no">04</p>
-                <h2 data-i18n="phone_title">Send the things a chat is for</h2>
-                <p data-i18n="phone_body">Notes, photos, videos, voice messages, circles, and files. The remaining stock stays visible in the chat, so a large photo is never a surprise.</p>
-                <ul class="kinds" id="kinds"></ul>
-            </div>
-            <div class="hero-pad">
-                <p class="sheet-caption" data-i18n="spent_sheet">The stock after a few notes</p>
-                <div class="sheet spent-sheet" id="spent-sheet" aria-hidden="true"></div>
-                <p class="sheet-note" data-i18n="spent_note">Spent cells stay empty. Meet again when you want to add more.</p>
-            </div>
-        </section>
-
-        <section class="chapter lime" id="who">
-            <div class="chapter-copy">
-                <p class="chapter-no">05</p>
-                <h2 data-i18n="who_title">For a chat between two people</h2>
-                <p data-i18n="who_body">luar fits a conversation that should start in person and stay on the two phones.</p>
-                <ul class="kinds who-list">
-                    <li data-i18n="who_1">Two people who can meet nearby.</li>
-                    <li data-i18n="who_2">Anyone who does not want an account or a phone number.</li>
-                    <li data-i18n="who_3">A chat whose text should stay on the phones.</li>
-                </ul>
-            </div>
-        </section>
-
-        <section class="chapter ink" id="faq">
-            <div class="chapter-copy">
-                <p class="chapter-no">06</p>
-                <h2 data-i18n="faq_title">Questions before you install</h2>
-                <div class="faq">
-                    <details>
-                        <summary data-i18n="faq_q1">Do I need an account or a phone number?</summary>
-                        <p data-i18n="faq_a1">No. The chat starts when two phones meet over Bluetooth.</p>
-                    </details>
-                    <details>
-                        <summary data-i18n="faq_q2">What if the other phone is offline?</summary>
-                        <p data-i18n="faq_a2">The sealed note waits up to seven days. If the other phone stays away longer, the copy is deleted.</p>
-                    </details>
-                    <details>
-                        <summary data-i18n="faq_q3">Can the mailbox read the note?</summary>
-                        <p data-i18n="faq_a3">No. It keeps a sealed copy and cannot open it. The text stays on the two phones.</p>
-                    </details>
-                    <details>
-                        <summary data-i18n="faq_q4">What happens when the pad runs out?</summary>
-                        <p data-i18n="faq_a4">Meet again and add more luarzinho. Bytes that were already spent do not come back.</p>
-                    </details>
-                    <details>
-                        <summary data-i18n="faq_q5">Which phones can install luar?</summary>
-                        <p data-i18n="faq_a5">Android 7 or newer. The button downloads the latest apk.</p>
-                    </details>
+        <section id="s3">
+            <h2 data-i18n="play_title">See how it works</h2>
+            <div class="play">
+                <canvas id="pc"></canvas>
+                <div>
+                    <button type="button" id="b0" disabled></button>
+                    <button type="button" id="bm"></button>
+                    <button type="button" id="b1" disabled></button>
                 </div>
             </div>
-            <div class="hero-pad close-card">
-                <p class="sheet-caption" data-i18n="close_kicker">Ready when you are</p>
-                <p class="close-title" data-i18n="close_title">Meet once, then write.</p>
-                <div class="download-slot">
-                    <a class="download" id="download-end" href="https://github.com/Nergan/luar/releases/latest">
-                        <span data-i18n="download">Download for Android</span>
-                        <span class="download-meta" id="download-meta-end" data-i18n="latest">Latest release</span>
-                    </a>
-                </div>
-                <p class="source"><a href="https://github.com/Nergan/luar" data-i18n="source">Source on GitHub</a></p>
+        </section>
+
+        <section id="s4">
+            <h2>FAQ</h2>
+            <dl id="faq"></dl>
+        </section>
+
+        <section id="s5">
+            <h2 data-i18n="close_title">All you need now is someone to talk to</h2>
+            <p data-i18n="close_body">Install luar on your phone and on your friend’s, then connect the two the next time you meet.</p>
+            <div class="cta">
+                <a class="btn download" href="https://github.com/Nergan/luar/releases/latest" data-i18n="download">Download for Android</a>
+                <a class="repo" href="https://github.com/Nergan/luar" data-i18n="repo">Repository</a>
             </div>
+            <p class="release-meta" data-i18n="latest">Latest release</p>
         </section>
     </main>
 
-    <footer class="foot ink">
-        <p data-i18n="foot">luar keeps the note on the two phones.</p>
-    </footer>
+    <nav>
+        <div id="moon" aria-hidden="true"></div>
+        <span id="dots"></span>
+        <div id="lang">
+            <button type="button" id="lb" aria-haspopup="true" aria-expanded="false">EN ▴</button>
+            <div id="lm" hidden></div>
+        </div>
+    </nav>
 
     <script src="/luar/scripts/app.js"></script>
 </body>
